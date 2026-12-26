@@ -5,7 +5,7 @@ const any = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrim
 const els = {}, el = id => els[id] ||= { style: {}, setAttribute() {}, focus() {}, blur() {}, addEventListener() {}, getContext: any, clientWidth: 400, toDataURL: () => 'data:x' };
 const saved = {}, on = {};
 const game = (w, h) => new Function('document', 'window', 'matchMedia', 'localStorage', 'addEventListener', 'requestAnimationFrame', 'innerWidth', 'innerHeight', 'devicePixelRatio',
-  src + ';return{S,step,draw,begin,drop,layout,THINGS,anger,toGecko,chat,SONGS,ajar,CUTS,hold:v=>{hold=v},sideways,view:()=>({W,H,ROAD})};')({ getElementById: el, createElement: () => el('made'), addEventListener() {} }, {}, () => ({ matches: false }), { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } }, (n, f) => { on[n] = f; }, () => {}, w, h, 1);
+  src + ';return{S,step,draw,begin,drop,layout,THINGS,anger,toGecko,chat,SONGS,ajar,CUTS,hold:v=>{hold=v},sideways,tilt,view:()=>({W,H,ROAD})};')({ getElementById: el, createElement: () => el('made'), addEventListener() {} }, {}, () => ({ matches: false }), { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } }, (n, f) => { on[n] = f; }, () => {}, w, h, 1);
 const G = game(390, 844), { S } = G, dt = 1 / 60, fly = 0.33;
 /** One game by a made-up player: lag = reaction time in seconds, aim = how sloppy the drop is, steer = does it balance at all */
 function play({ lag, aim, steer }) {
@@ -60,6 +60,10 @@ for (const [w, h] of [[844, 390], [667, 331], [1024, 768], [768, 1024], [1920, 1
   }
   assert(most >= 8, `${w}x${h}: played too little (${most})`);
 }
-for (const turn of [90, -90, 270]) for (const a of [-20, 0, 20]) { // the phone as a steering wheel, screen facing the player, either side up
-  const up = turn === 90 ? 1 : -1; assert(Math.abs(G.sideways(a * up, -90 * up, turn) - a) < 0.01, 'leaning works on both sides'); }
+for (const turn of [0, 90, -90, 270]) for (const back of [90, 60, 45, 30]) for (const a of [-40, -20, 0, 20, 40]) { // the phone as a steering wheel: held up (90) or leaned back, any side up
+  const R = Math.PI / 180, c = Math.cos(turn * R), s = Math.sin(turn * R), right = Math.sin(back * R) * Math.sin(a * R), down = -Math.sin(back * R) * Math.cos(a * R), x = right * c + down * s, y = down * c - right * s;
+  const got = G.sideways(Math.asin(-y) / R, Math.atan2(x, Math.cos(back * R)) / R, turn); if (back === 90) assert(Math.abs(got - a) < 0.01, 'held up, it is the angle of the wheel'); assert(Math.sign(Math.round(got)) === Math.sign(a) && Math.abs(got) >= Math.abs(a) * 0.7, `leaned back ${back}, turned ${a}: only ${got}`);
+}
+assert(G.sideways(0, 25) > 30 && G.sideways(0, -25) < -30, 'lying flat, it is tipped to one side'); // on a table or in bed
+G.begin(); G.hold(false); G.tilt.live = true; for (const [deg, lean] of [[20, 0.5], [40, 1], [-60, -1]]) { G.tilt.now = deg; for (let i = 0; i < 40; i++) G.step(dt); assert(Math.abs(S.lean - lean) < 0.02, 'it takes a real swing to lean all the way'); } G.tilt.live = false;
 console.log('ok');

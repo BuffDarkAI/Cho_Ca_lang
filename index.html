@@ -508,7 +508,7 @@ function step(dt) {
   if (S.mode === 'title') { S.tilt = Math.sin(S.t * 1.7) * 0.07; const wide = W > H; S.zoom = Math.min(1, (H - ROAD - (wide ? 40 : Math.max(H * 0.09, 64) + (upright.matches ? 232 : 130))) / -layout().y); S.pan = wide ? -W * 0.2 / S.zoom : 0; return; } // the sign hangs above the pile, or beside it
   S.leaned = Math.min(1, S.leaned + (Math.abs(S.lean) > 0.25 ? dt : 0));
 
-  if (keys.left !== keys.right) S.lean = clamp(S.lean + (keys.right ? 1 : -1) * 4.5 * dt, -1, 1); else if (!hold) S.lean = tilt.live ? S.lean + (clamp(tilt.now / 20, -1, 1) - S.lean) * Math.min(1, dt * 16) : S.lean * Math.exp(-dt * 2.5);
+  if (keys.left !== keys.right) S.lean = clamp(S.lean + (keys.right ? 1 : -1) * 4.5 * dt, -1, 1); else if (!hold) S.lean = tilt.live ? S.lean + (clamp(tilt.now / WHEEL, -1, 1) - S.lean) * Math.min(1, dt * 16) : S.lean * Math.exp(-dt * 2.5);
   for (const s of S.stack) {
     s.squash = Math.max(0, s.squash - dt * 4); s.mad = Math.max(0, (s.mad || 0) - dt); s.show = Math.max(0, (s.show || 0) - dt);
     if (s.gap) { s.fall += 1500 * dt; if ((s.gap -= s.fall * dt) <= 0) { s.gap = 0; s.squash = 1; SFX.land(S.stack.length); } }
@@ -758,17 +758,18 @@ function draw() {
   const tx = W > H ? W * 0.77 : W / 2, ty = W > H ? 150 : 142; // beside the pile when there is room
   if (!knows && S.hang && !n && !S.hang.falling) { text('Chạm để thả!', tx, ty + 36, 30, '#fff'); hand(tx, ty + 58 + Math.abs(Math.sin(S.t * 5)) * 10); }
   else if (!knows && n >= 1 && n < 6 && S.leaned < 0.5) { text(tilt.live ? 'Nghiêng máy để giữ thăng bằng' : 'Kéo trái phải để giữ thăng bằng', tx, ty, 22, '#fff');
-    if (tilt.live) { g.save(); g.translate(tx, ty + 52); g.rotate(Math.sin(S.t * 3) * 0.4 + (W > H ? Math.PI / 2 : 0)); shape(INK, box(-19, -33, 38, 66, 8)); shape('#a9dbe8', box(-14, -26, 28, 50, 3), 0); g.restore(); } else hand(tx + Math.sin(S.t * 3) * 62, ty + 18); }
+    if (tilt.live) { g.save(); g.translate(tx, ty + 52); g.rotate(Math.sin(S.t * 3) * WHEEL * Math.PI / 180 + (W > H ? Math.PI / 2 : 0)); shape(INK, box(-19, -33, 38, 66, 8)); shape('#a9dbe8', box(-14, -26, 28, 50, 3), 0); g.restore(); } else hand(tx + Math.sin(S.t * 3) * 62, ty + 18); }
 }
 
 /* ---------- tilt: on a phone, leaning the phone is the steering ---------- */
 const upright = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 599px)'); // a phone, not a tablet
 const phone = matchMedia('(pointer: coarse)').matches && 'DeviceOrientationEvent' in window;
+const WHEEL = 40; // degrees to lean all the way: it should feel like steering, not like a spirit level. From about 55 beginners cannot keep up
 const tilt = { live: false, now: 0, zero: null, on: false };
-/** How far the screen leans to the right, in degrees; holds for a phone lying flat, held upright, or turned sideways. */
+/** How far the screen is turned to the right like a steering wheel, in degrees; works held up, leaned back or lying flat, and turned sideways. */
 function sideways(beta, gamma, turn = 0) {
-  const r = Math.PI / 180, x = Math.cos(beta * r) * Math.sin(gamma * r), y = -Math.sin(beta * r);
-  return Math.asin(clamp(x * Math.cos(turn * r) - y * Math.sin(turn * r), -1, 1)) / r;
+  const r = Math.PI / 180, x = Math.cos(beta * r) * Math.sin(gamma * r), y = -Math.sin(beta * r), z = Math.cos(beta * r) * Math.cos(gamma * r), c = Math.cos(turn * r), s = Math.sin(turn * r);
+  return Math.atan2(x * c - y * s, Math.hypot(x * s + y * c, z / 2)) / r; // z counts half, or a phone leaned back could never be turned far enough
 }
 function onTilt(e) {
   if (e.beta == null || e.gamma == null) return; // no sensor: dragging still works
