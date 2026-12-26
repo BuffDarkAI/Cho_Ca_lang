@@ -475,7 +475,7 @@ function land(top) {
   else { S.combo = 0; S.spin += dx * 0.009 * h.k.kg; SFX.land(S.stack.length); puff(h.x, top.y, 6, '#ffffffc0'); }
   const under = S.stack[S.stack.length - 2]; if (!good && under && Math.random() < 0.5 && (under.k.name !== 'buffalo' || S.rage < 8)) anger(under); else if (S.stack.length < 3 || Math.random() < 0.55) chat(s);
   if (S.best && S.stack.length === S.best + 1) pop('KỶ LỤC MỚI!', 0, top.y - h.k.h - 80, '#ff8a7a', 32, 1.6);
-  if (S.stack.length % 5 === 0) { SFX.horn(); pop(S.stack.length + ' MÓN!', 100 / S.zoom, -165 / S.zoom - S.lift, SUN, 34, 1.4); }
+  if (S.stack.length % 5 === 0) { SFX.horn(); pop(S.stack.length + ' MÓN!', (low() ? -250 : 100) / S.zoom, -165 / S.zoom - S.lift, SUN, 34, 1.4); }
 }
 function topple() {
   S.hang = null; S.photo = souvenir(); // the last upright moment
