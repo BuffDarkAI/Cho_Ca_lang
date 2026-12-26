@@ -4,9 +4,9 @@ const src = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').match(/<
 const any = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 1 : k in t ? t[k] : any(), set: () => true, apply: () => any() });
 const els = {}, el = id => els[id] ||= { style: {}, setAttribute() {}, focus() {}, blur() {}, addEventListener() {}, getContext: any, clientWidth: 400, toDataURL: () => 'data:x' };
 const saved = {}, on = {};
-const G = new Function('document', 'window', 'matchMedia', 'localStorage', 'addEventListener', 'requestAnimationFrame', 'innerWidth', 'innerHeight', 'devicePixelRatio',
-  src + ';return{S,step,draw,begin,drop,layout,THINGS,anger,toGecko,chat,SONGS,ajar,CUTS,hold:v=>{hold=v}};')({ getElementById: el, createElement: () => el('made'), addEventListener() {} }, {}, () => ({ matches: false }), { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } }, (n, f) => { on[n] = f; }, () => {}, 390, 844, 1);
-const { S } = G, dt = 1 / 60, fly = 0.33;
+const game = (w, h) => new Function('document', 'window', 'matchMedia', 'localStorage', 'addEventListener', 'requestAnimationFrame', 'innerWidth', 'innerHeight', 'devicePixelRatio',
+  src + ';return{S,step,draw,begin,drop,layout,THINGS,anger,toGecko,chat,SONGS,ajar,CUTS,hold:v=>{hold=v},sideways,view:()=>({W,H,ROAD})};')({ getElementById: el, createElement: () => el('made'), addEventListener() {} }, {}, () => ({ matches: false }), { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } }, (n, f) => { on[n] = f; }, () => {}, w, h, 1);
+const G = game(390, 844), { S } = G, dt = 1 / 60, fly = 0.33;
 /** One game by a made-up player: lag = reaction time in seconds, aim = how sloppy the drop is, steer = does it balance at all */
 function play({ lag, aim, steer }) {
   G.begin(); G.hold(true); const seen = []; let want = null;
@@ -51,4 +51,15 @@ ride(['bed', 'rice', 'cat', 'hen'], 8, () => { assert(!S.claw, 'but not the one 
 for (const t of G.SONGS) { assert([t.kick, t.clap, t.hat, t.bass.split(' '), t.lead.split(' ')].every(l => l.length === 16), 'sixteen steps a bar'); assert(t.turn.length * 16 * t.pace < 11); } once = {}; const tunes = new Set(); for (let i = 0; i < 12; i++) { once = {}; ride(['bed', 'speaker'], 12, () => { first('speaker', once); S.turn = 9; if (S.song) tunes.add(S.song.tune); }); assert(!S.song, 'a song ends'); } assert(tunes.size > 2, 'not always the same song');
 let butts = 0, size = 0; ride(['bed', 'buffalo', 'pig', 'fridge', 'hen', 'tree', 'rice', 'speaker'], 170, () => { if (S.stack.length < size) butts++; size = S.stack.length; }); assert(butts >= 1 && butts <= 4, 'the buffalo butts only now and then: ' + butts);
 let cast = 0; for (let g = 0; g < 40; g++) { G.begin(); G.hold(true); while (S.mode === 'play' && !S.asked && S.t < 25) { S.tilt = S.spin = 0; if (S.hang && !S.hang.falling && S.hang.age > 0.5 && Math.abs(S.hang.x - G.layout().x) < 6) G.drop(); G.step(dt); } cast += S.asked; } assert(cast >= 36, 'the boy and granny are aboard when the hotel comes: ' + cast + '/40');
-G.draw(); console.log('ok');
+G.draw(); 
+for (const [w, h] of [[844, 390], [667, 331], [1024, 768], [768, 1024], [1920, 1080]]) { // a phone on its side, tablets, a computer: the top of the pile and whoever comes next stay in the picture
+  const L = game(w, h), Z = L.S; L.begin(); L.hold(true); let most = 0; const { W, H, ROAD } = L.view(); assert(Math.abs(W / H - w / h) < 0.02, 'the picture fills the screen');
+  for (let i = 0; i < 120 * 60 && most < 25; i++) {
+    if (Z.mode !== 'play') { L.begin(); L.hold(true); } Z.lean = Math.max(-1, Math.min(1, -(Z.tilt * 2.6 + Z.spin * 1.7 + Z.com / 105 * 0.6))); const c = Z.hang; if (c && !c.falling && c.age > 0.5 && Math.abs(c.x - L.layout().x) < 5) L.drop(); L.step(dt); most = Math.max(most, Z.stack.length);
+    if (Z.mode === 'play' && Z.hang && !Z.hang.falling && Z.hang.age > 1) { const at = y => H - ROAD + (y + Z.lift) * Z.zoom, top = at(L.layout().y); assert(top > 60 && top < H - 40, `${w}x${h}: top of the pile at ${top}`); assert(at(Z.hang.y) > 20, `${w}x${h}: the next one is out of the picture`); }
+  }
+  assert(most >= 8, `${w}x${h}: played too little (${most})`);
+}
+for (const turn of [90, -90, 270]) for (const a of [-20, 0, 20]) { // the phone as a steering wheel, screen facing the player, either side up
+  const up = turn === 90 ? 1 : -1; assert(Math.abs(G.sideways(a * up, -90 * up, turn) - a) < 0.01, 'leaning works on both sides'); }
+console.log('ok');

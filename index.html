@@ -11,24 +11,24 @@
 :root{--ink:#3b2430;--red:#d93a32;--sun:#ffc933;--cream:#fff6e2}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#3f7f93;font-family:system-ui,"Segoe UI",sans-serif;color:var(--ink)}
-#stage{position:fixed;inset:0;margin:auto;overflow:hidden;container-type:inline-size;box-shadow:0 0 60px #0006}
+#stage{position:fixed;inset:0;margin:auto;overflow:hidden;container-type:size;box-shadow:0 0 60px #0006}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 button,a.go{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :is(button,a,input):focus-visible{outline:4px solid #1f6fd0;outline-offset:3px}
 /* the name hangs like a hand-painted shop sign */
-#start{position:absolute;inset:0;pointer-events:none}
-#sign{position:absolute;left:50%;top:max(9%,64px);width:84cqw;translate:-50%;padding:3.4cqw 2cqw 3cqw;text-align:center;background:var(--red);border:1cqw solid var(--ink);border-radius:3cqw;box-shadow:inset 0 0 0 .8cqw var(--cream),0 1.6cqw 0 var(--ink);transform-origin:50% -30%;animation:hang 4s ease-in-out infinite}
-#sign::before,#sign::after{content:"";position:absolute;bottom:100%;width:1cqw;height:40cqw;background:var(--ink);left:14%}
+#start{--u:1cqw;--mid:50%;position:absolute;inset:0;pointer-events:none}
+#sign{position:absolute;left:var(--mid);top:max(9%,64px);width:calc(84*var(--u));translate:-50%;padding:calc(3.4*var(--u)) calc(2*var(--u)) calc(3*var(--u));text-align:center;background:var(--red);border:calc(1*var(--u)) solid var(--ink);border-radius:calc(3*var(--u));box-shadow:inset 0 0 0 calc(.8*var(--u)) var(--cream),0 calc(1.6*var(--u)) 0 var(--ink);transform-origin:50% -30%;animation:hang 4s ease-in-out infinite}
+#sign::before,#sign::after{content:"";position:absolute;bottom:100%;width:calc(1*var(--u));height:calc(40*var(--u));background:var(--ink);left:14%}
 #sign::after{left:auto;right:14%}
-h1{margin:0;font-size:11.7cqw;font-weight:900;line-height:1.12;letter-spacing:-.03em;white-space:nowrap;color:var(--sun);text-shadow:.35cqw .35cqw 0 var(--ink),.7cqw .7cqw 0 var(--ink)}
-#sign p{margin:.6cqw 0 0;font-size:4.3cqw;font-weight:700;color:var(--cream)}
+h1{margin:0;font-size:calc(11.7*var(--u));font-weight:900;line-height:1.12;letter-spacing:-.03em;white-space:nowrap;color:var(--sun);text-shadow:calc(.35*var(--u)) calc(.35*var(--u)) 0 var(--ink),calc(.7*var(--u)) calc(.7*var(--u)) 0 var(--ink)}
+#sign p{margin:calc(.6*var(--u)) 0 0;font-size:calc(4.3*var(--u));font-weight:700;color:var(--cream)}
 @keyframes hang{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
 .go{display:block;width:100%;min-height:56px;padding:12px 16px;border:3px solid var(--ink);border-radius:18px;background:var(--sun);color:var(--ink);font-size:21px;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 5px 0 var(--ink);transition:translate .06s,box-shadow .06s}
 .go:hover{background:#ffd75f}
 .go:active{translate:0 5px;box-shadow:0 0 0 var(--ink)}
 .go.plain{min-height:48px;margin-top:14px;padding:9px 16px;background:#fff;font-size:17px;font-weight:800}
-#start .go{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));width:min(74cqw,300px);translate:-50%;pointer-events:auto}
+#start .go{position:absolute;left:var(--mid);bottom:calc(24px + env(safe-area-inset-bottom));width:min(74*var(--u),300px);translate:-50%;pointer-events:auto}
 #start .go:active{translate:-50% 5px}
 .panel{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(86cqw,340px);max-height:94%;overflow:auto;padding:20px;text-align:center;background:var(--cream);border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);animation:rise .35s cubic-bezier(.2,1.5,.4,1)}
 @keyframes rise{from{scale:.8;opacity:0}}
@@ -54,7 +54,21 @@ dialog::backdrop{background:#0006}
 .switch input::before{content:"";position:absolute;left:2px;top:2px;width:24px;height:24px;border:3px solid var(--ink);border-radius:50%;background:#fff;transition:translate .15s}
 .switch input:checked{background:#6fcf8e}
 .switch input:checked::before{translate:26px}
-@media (prefers-reduced-motion:reduce){#sign,.panel{animation:none}}
+/* phones held upright only */
+#turn{position:absolute;left:50%;top:calc(max(9%,64px) + 33cqw);translate:-50%;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 12px;border:3px solid var(--ink);border-radius:18px;background:var(--cream);color:var(--ink);font-size:17px;font-weight:900;line-height:1.25;text-align:left;white-space:nowrap;pointer-events:auto}
+#turn small{display:block;font-size:14px;font-weight:600;opacity:.8}
+#turn svg{flex:none;width:44px;height:44px;fill:#a9dbe8;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;animation:turn 2.6s ease-in-out infinite}
+@keyframes turn{0%,25%{rotate:0deg}55%,90%{rotate:-90deg}100%{rotate:0deg}}
+@container (orientation:landscape){#start{--u:min(.5cqw,1cqh);--mid:27%}}
+@container (orientation:landscape) and (max-height:560px){
+  #start .go{min-height:52px}
+  #over{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:22px;width:min(88cqw,600px)}
+  #photo{grid-row:1/6;height:min(66cqh,300px);margin:4px 0 4px 6px}
+  #over h2{margin-bottom:8px}#over #news{justify-self:center;margin:0 0 8px}#over #stats{margin-bottom:12px}#over .plain{margin-top:12px}
+  #mixer[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;width:min(88cqw,600px)}
+  #mixer>:is(h2,p,form){grid-column:1/-1}#mixer h2,#mixer .credit{margin-bottom:8px}.switch+.switch{border-top:0;margin-bottom:8px}
+}
+@media (prefers-reduced-motion:reduce){#sign,.panel,#turn svg{animation:none}}
 </style>
 </head>
 <body>
@@ -62,6 +76,7 @@ dialog::backdrop{background:#0006}
   <canvas id="cv" aria-label="Màn chơi: chất người và đồ đạc lên xe máy rồi giữ thăng bằng"></canvas>
   <section id="start">
     <div id="sign"><h1>CHỞ CẢ XÓM</h1><p>Xe hai chỗ, chở cả xóm!</p></div>
+    <button id="turn" type="button" hidden><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="12" y="3" width="20" height="38" rx="4"/><path d="M19 36h6"/></svg><span>Xoay ngang điện thoại<small>Màn hình rộng, dễ chơi hơn</small></span></button>
     <button class="go" id="play" type="button">Lên xe!</button>
   </section>
   <button class="tool" id="pause" type="button" aria-label="Tạm dừng" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -91,8 +106,9 @@ dialog::backdrop{background:#0006}
 'use strict';
 const $ = id => document.getElementById(id), cv = $('cv'), screen2d = cv.getContext('2d');
 let g = screen2d; // whatever is being drawn on: the screen, or the souvenir photo
-const W = 400, TAU = Math.PI * 2, SEAT = -64, SEAT_X = -24, ROAD = 105; // the bike stands at world (0, 0); up is negative
-let H = 760, px = 1;
+const TAU = Math.PI * 2, SEAT = -64, SEAT_X = -24; // the bike stands at world (0, 0); up is negative
+let W = 400, H = 760, ROAD = 105, px = 1, edge = 11; // the view in game units, see fit(); edge: what the notch leaves free on the right
+const low = () => H < 560; // a phone on its side: too low for a tall pile, so the camera climbs with it
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the game still works for this visit */ } } };
@@ -386,7 +402,7 @@ const RANKS = [[0, 'Xe chưa kịp nổ máy'], [4, 'Chở được cả nhà'],
 
 /* ---------- rules ---------- */
 const S = {};
-function reset(mode) { Object.assign(S, { mode, t: 0, stack: [], tilt: 0, spin: 0, lean: 0, hang: null, wait: 0.5, com: 0, scroll: 0, zoom: 1, hop: 0, hole: null, holeAt: 7, bodies: [], pops: [], shake: 0, combo: 0, sky: 0, last: '', photo: '', fx: [], bubble: null, chat: 3, plop: null, poo: 2.5, butt: null, rage: rand(22, 32), skit: null, asked: false, lying: 0, pan: 0, song: null, claw: null, turn: 5, acted: '', pulse: 0, best: +store.get('xom.best') || 0, leaned: 0 }); if (mode === 'title') S.stack = ['bed', 'uncle', 'fridge', 'granny', 'pig', 'baby', 'hen'].map((k, i) => ({ k: THINGS[k], dx: [0, 3, -4, 3, 2, -5, 2][i], squash: 0 })); }
+function reset(mode) { Object.assign(S, { mode, t: 0, stack: [], tilt: 0, spin: 0, lean: 0, hang: null, wait: 0.5, com: 0, scroll: 0, zoom: 1, hop: 0, hole: null, holeAt: 7, bodies: [], pops: [], shake: 0, combo: 0, sky: 0, last: '', photo: '', fx: [], bubble: null, chat: 3, plop: null, poo: 2.5, butt: null, rage: rand(22, 32), skit: null, asked: false, lying: 0, pan: 0, lift: 0, song: null, claw: null, turn: 5, acted: '', pulse: 0, best: +store.get('xom.best') || 0, leaned: 0 }); if (mode === 'title') S.stack = ['bed', 'uncle', 'fridge', 'granny', 'pig', 'baby', 'hen'].map((k, i) => ({ k: THINGS[k], dx: [0, 3, -4, 3, 2, -5, 2][i], squash: 0 })); }
 const pop = (t, x, y, col = '#fff', size = 24, life = 1) => S.pops.push({ text: t, x, y, col, size, t: 0, life });
 /** Where every load sits, bottom up. The pile bends like a noodle: the higher, the more it leans. */
 function layout() {
@@ -459,7 +475,7 @@ function land(top) {
   else { S.combo = 0; S.spin += dx * 0.009 * h.k.kg; SFX.land(S.stack.length); puff(h.x, top.y, 6, '#ffffffc0'); }
   const under = S.stack[S.stack.length - 2]; if (!good && under && Math.random() < 0.5 && (under.k.name !== 'buffalo' || S.rage < 8)) anger(under); else if (S.stack.length < 3 || Math.random() < 0.55) chat(s);
   if (S.best && S.stack.length === S.best + 1) pop('KỶ LỤC MỚI!', 0, top.y - h.k.h - 80, '#ff8a7a', 32, 1.6);
-  if (S.stack.length % 5 === 0) { SFX.horn(); pop(S.stack.length + ' MÓN!', 100 / S.zoom, -165 / S.zoom, SUN, 34, 1.4); }
+  if (S.stack.length % 5 === 0) { SFX.horn(); pop(S.stack.length + ' MÓN!', 100 / S.zoom, -165 / S.zoom - S.lift, SUN, 34, 1.4); }
 }
 function topple() {
   S.hang = null; S.photo = souvenir(); // the last upright moment
@@ -482,14 +498,14 @@ function step(dt) {
     if (on) { b.hits++; b.vy *= -0.35; b.vx = (Math.sign(b.x - on.x) || 1) * rand(60, 130); b.va = b.vx / 24; } // rolls off whoever lies there already
     else if (b.y + tall(b) > b.floor) { b.y = b.floor - tall(b); if (b.vy > 160) { b.vy *= -0.32; b.vx *= 0.7; b.va = b.va * 0.3 + b.vx / 40; puff(b.x, b.floor, 2, '#d8cdbdc0'); } else b.rest = true; }
   }
-  S.bodies = S.bodies.filter(b => !b.loose || b.x > -900);
+  S.bodies = S.bodies.filter(b => !b.loose || b.x > -Math.max(900, (W / 2 + 100) / S.zoom));
   S.t += dt;
   if (S.mode === 'crash') { // the camera follows the fall, keeps the bike in the picture, and gives you a moment to look at them
     const xs = S.bodies.filter(b => !b.loose).map(b => b.x), lo = Math.min(-70, ...xs), hi = Math.max(70, ...xs), z = clamp(W / (hi - lo + 110), 0.55, 1), far = W / 2 / z - 70, ease = Math.min(1, dt * 2.5);
-    S.zoom += (z - S.zoom) * ease; S.pan += (clamp((lo + hi) / 2, -far, far) - S.pan) * ease; S.lying = S.bodies.every(b => b.rest) ? S.lying + dt : 0; if (S.lying > 1.1 || S.t > 5) finish(); return; }
+    S.zoom += (z - S.zoom) * ease; S.pan += (clamp((lo + hi) / 2, -far, far) - S.pan) * ease; S.lift -= S.lift * Math.min(1, dt * 4); S.lying = S.bodies.every(b => b.rest) ? S.lying + dt : 0; if (S.lying > 1.1 || S.t > 5) finish(); return; }
   if (S.mode !== 'play' && S.mode !== 'title') return;
   S.scroll += 150 * dt; S.hop = Math.max(0, S.hop - dt * 60);
-  if (S.mode === 'title') { S.tilt = Math.sin(S.t * 1.7) * 0.07; S.zoom = Math.min(1, (H - ROAD - Math.max(H * 0.09, 64) - 130) / -layout().y); return; }
+  if (S.mode === 'title') { S.tilt = Math.sin(S.t * 1.7) * 0.07; const wide = W > H; S.zoom = Math.min(1, (H - ROAD - (wide ? 40 : Math.max(H * 0.09, 64) + (upright.matches ? 232 : 130))) / -layout().y); S.pan = wide ? -W * 0.2 / S.zoom : 0; return; } // the sign hangs above the pile, or beside it
   S.leaned = Math.min(1, S.leaned + (Math.abs(S.lean) > 0.25 ? dt : 0));
 
   if (keys.left !== keys.right) S.lean = clamp(S.lean + (keys.right ? 1 : -1) * 4.5 * dt, -1, 1); else if (!hold) S.lean = tilt.live ? S.lean + (clamp(tilt.now / 20, -1, 1) - S.lean) * Math.min(1, dt * 16) : S.lean * Math.exp(-dt * 2.5);
@@ -503,8 +519,8 @@ function step(dt) {
   S.spin += (pull * (S.tilt + S.com / 105) + S.lean * (n ? 2.7 : 0) - S.spin * 0.9) * dt; S.tilt += S.spin * dt;
   if (!n) S.tilt = S.spin = 0;
 
-  if (!S.hole && S.t > S.holeAt) S.hole = { x: 330 / S.zoom };
-  if (S.hole) { S.hole.x -= 150 * dt; if (!S.hole.hit && S.hole.x < 46) { S.hole.hit = true; S.hop = 11; S.shake = 0.4; SFX.bump(); S.spin += pick([-1, 1]) * rand(0.18, 0.26 + Math.min(0.45, n * 0.03)); puff(50, 6, 8, '#d8cdbdc0'); if (n) { const s = pick(S.stack); speak(s, pick(s.k.eek)); } } if (S.hole.x < -320 / S.zoom) { S.hole = null; S.holeAt = S.t + rand(5, 9); } }
+  if (!S.hole && S.t > S.holeAt) S.hole = { x: (W / 2 + 130) / S.zoom };
+  if (S.hole) { S.hole.x -= 150 * dt; if (!S.hole.hit && S.hole.x < 46) { S.hole.hit = true; S.hop = 11; S.shake = 0.4; SFX.bump(); S.spin += pick([-1, 1]) * rand(0.18, 0.26 + Math.min(0.45, n * 0.03)); puff(50, 6, 8, '#d8cdbdc0'); if (n) { const s = pick(S.stack); speak(s, pick(s.k.eek)); } } if (S.hole.x < -(W / 2 + 120) / S.zoom) { S.hole = null; S.holeAt = S.t + rand(5, 9); } }
 
   const top = layout(), aboard = name => top.out.filter(o => o.s.k.name === name);
   const quiet = !S.bubble && !S.butt && !S.skit && !S.claw; S.turn -= dt;
@@ -517,13 +533,13 @@ function step(dt) {
     else if (i > m.at && i >= 0) { m.at = i; if (m.tune.kick[i % 16] === 'x' && !calm) for (const s of S.stack) s.squash = Math.max(s.squash, 0.24); if (i % 4 === 0) { const o = top.out.find(o => o.s === m.s), side = i % 8 ? 1 : -1; S.fx.push({ x: o.x + side * 34, y: o.y - rand(20, 60), vx: side * rand(40, 90), vy: rand(-90, -50), note: pick(['♪', '♫']), col: pick(['#ff5fa0', SUN, '#38e0a0', '#4fc3ff']), t: 0 }); } }
   }
   if (n && !S.bubble && !S.claw && (S.chat -= dt) <= 0) { const g = aboard('granny'); chat((g.length && Math.random() < 0.87 ? pick(g) : pick(top.out)).s); S.chat = g.length ? rand(0.6, 1.8) : rand(4, 7); } // granny hardly stops for breath
-  const near = toGecko(); if (near > W / 2 / S.zoom) S.asked = false; else if (!S.asked && !S.butt && !S.claw && CAST.every(c => aboard(c).length)) { S.asked = true; S.bubble = null; S.skit = CAST.map(c => THINGS[c].hotel[0]); }
+  const near = toGecko(); if (near > Math.min(W / 2, 240) / S.zoom) S.asked = false; else if (!S.asked && S.lift < 260 && !S.butt && !S.claw && CAST.every(c => aboard(c).length)) { S.asked = true; S.bubble = null; S.skit = CAST.map(c => THINGS[c].hotel[0]); }
   if (S.skit && !S.bubble) { const line = S.skit[0], who = top.out.find(o => o.s.k.lines.includes(line)); if (who) { speak(who.s, line); S.skit.shift(); } else S.skit = null; }
   const cows = aboard('buffalo'); if (cows.length && n > 3 && !S.butt && !S.skit && !S.claw && (S.rage -= dt) <= 0) anger(pick(cows).s);
   if (cows.length && !S.plop && !S.butt && (S.poo -= dt) <= 0) { S.poo = rand(5, 9); plop(pick(cows), top.out); }
   if (S.plop) {
     const p = S.plop, o = top.out.find(o => o.s === p.on), [x, y] = o ? spot(o, ...crown(o.s.k)) : [p.x, 14];
-    if (p.rest) { p.x -= 150 * dt; if (p.x < -260 / S.zoom) S.plop = null; }
+    if (p.rest) { p.x -= 150 * dt; if (p.x < -(W / 2 + 60) / S.zoom) S.plop = null; }
     else {
       p.vy += 900 * dt; p.y += p.vy * dt; p.x += (x - p.x) * Math.min(1, dt * 9);
       if (p.y >= y) { SFX.splat(); puff(p.x, y, 5, '#8f5f38b0'); if (o) { S.plop = null; o.s.poo = true; o.s.mad = 2.6; o.s.squash = 0.6; speak(o.s, pick(o.s.k.ick)); } else { p.y = y; p.rest = true; speak(p.cow, pick(p.cow.k.poo)); } }
@@ -536,7 +552,7 @@ function step(dt) {
     else { h.vy += 1500 * dt; h.y += h.vy * dt; if (h.y >= top.y) land(top); }
   }
   S.sky += (clamp((n - 4) / 8, 0, 2) - S.sky) * Math.min(1, dt); // dusk by 12 aboard, night by 20
-  const want = Math.min(1, (H - ROAD - 95) / (-top.y + 215)); S.zoom += (want - S.zoom) * Math.min(1, dt * 3);
+  const room = H - ROAD - 95, tallest = -top.y + 215, ease = Math.min(1, dt * 3); S.zoom += (clamp(room / tallest, low() ? 0.6 : 0, 1) - S.zoom) * ease; S.lift += ((low() ? Math.max(0, tallest - room / S.zoom) : 0) - S.lift) * ease;
   if (Math.abs(S.tilt) > 0.62) topple();
 }
 function begin() { unlock(); reset('play'); tilt.zero = null; SFX.horn(); $('start').hidden = $('over').hidden = $('paused').hidden = true; $('pause').hidden = false; }
@@ -671,10 +687,10 @@ function drawThing(k, x, y, a, mood, squash = 0, poo, does = 0, cold = false) {
 /** Everything but the scoreboard, into a view vw by vh with the road taking the bottom part. */
 function scene(vw, vh, ground, z, still) {
   const night = clamp(S.sky - 1, 0, 1), sky = g.createLinearGradient(0, 0, 0, vh - ground); sky.addColorStop(0, mix(SKY, S.sky)); sky.addColorStop(1, mix(LOW, S.sky)); g.fillStyle = sky; g.fillRect(-20, -20, vw + 40, vh + 40);
-  if (night) { g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { g.globalAlpha = night * (0.5 + 0.5 * Math.sin(S.t * 2 + i)); g.beginPath(); g.arc((i * 97) % vw, (i * 61) % (vh * 0.7), 1 + i % 2 * 0.6, 0, TAU); g.fill(); } g.globalAlpha = night; dot(78, 138, 50, '#fff6d01c'); dot(78, 138, 39, '#fff6d026'); dot(78, 138, 27, '#fff3c4'); for (const [x, y, a] of [[70, 130, 5], [86, 143, 6.5], [73, 149, 3.4], [88, 126, 2.6]]) dot(x, y, a, '#ecd993'); g.globalAlpha = 1; }
+  if (night) { g.fillStyle = '#fff'; for (let i = 0; i < 46 * vw / 400; i++) { g.globalAlpha = night * (0.5 + 0.5 * Math.sin(S.t * 2 + i)); g.beginPath(); g.arc((i * 97) % vw, (i * 61) % (vh * 0.7), 1 + i % 2 * 0.6, 0, TAU); g.fill(); } g.globalAlpha = night; dot(78, 138, 50, '#fff6d01c'); dot(78, 138, 39, '#fff6d026'); dot(78, 138, 27, '#fff3c4'); for (const [x, y, a] of [[70, 130, 5], [86, 143, 6.5], [73, 149, 3.4], [88, 126, 2.6]]) dot(x, y, a, '#ecd993'); g.globalAlpha = 1; }
   if (S.sky < 1.6) { const sx = vw - 72, sy = 128 + S.sky * (vh - ground - 190) / 1.1, sr = 28 + 14 * Math.min(S.sky, 1); g.fillStyle = '#fff2b040'; for (const k of [2, 1.5]) { g.beginPath(); g.arc(sx, sy, sr * k, 0, TAU); g.fill(); } g.fillStyle = S.sky > 0.5 ? '#ffd257' : '#ffe57a'; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); }
-  g.globalAlpha = 0.95 - night * 0.72; for (let i = 0; i < 4; i++) { const x = mod(i * 163 - S.scroll * 0.06, 620) - 90, y = 84 + mod(i * 71, 190); clump('#fff', S.sky > 0.6 ? '#f3c9b4' : '#cfe6f0', 0, [x, y, 40, 12], [x - 14, y - 9, 17, 13], [x + 11, y - 14, 21, 18], [x + 28, y - 4, 14, 10]); } g.globalAlpha = 1;
-  g.save(); g.translate(vw / 2, vh - ground); g.scale(z, z); g.translate(-S.pan, 0); drawStreet(z, vw, ground);
+  g.globalAlpha = 0.95 - night * 0.72; const span = Math.max(620, vw + 220); for (let i = 0; i < span / 163; i++) { const x = mod(i * 163 - S.scroll * 0.06, span) - 90, y = 84 + mod(i * 71, 190); clump('#fff', S.sky > 0.6 ? '#f3c9b4' : '#cfe6f0', 0, [x, y, 40, 12], [x - 14, y - 9, 17, 13], [x + 11, y - 14, 21, 18], [x + 28, y - 4, 14, 10]); } g.globalAlpha = 1;
+  g.save(); g.translate(vw / 2, vh - ground); g.scale(z, z); g.translate(-S.pan, still ? 0 : S.lift); drawStreet(z, vw, ground);
   const down = S.mode === 'crash' || S.mode === 'over', scared = Math.abs(S.tilt) > 0.3 ? 1 : 0, pile = layout(); drawBike(down || scared ? 1 : 0);
   pile.out.forEach(({ s, x, y, a }, i) => {
     if (S.claw?.cat === s && !still) return; // it is out, see below
@@ -700,11 +716,13 @@ function scene(vw, vh, ground, z, still) {
   if (down) for (const b of S.bodies) if (b.rest && !b.loose && b.k.kg > 0.9) for (let i = 0; i < 2; i++) { const a = S.t * 5 + b.x + i * Math.PI; text('★', b.x + Math.cos(a) * 20, b.y - tall(b) - 6 + Math.sin(a) * 5, 12, SUN); }
   for (const f of S.fx) { const k = f.t / 0.6; g.globalAlpha = 1 - k; if (f.note) text(f.note, f.x, f.y, 24, f.col); else if (f.slash) shape(null, bend(f.x + 15, f.y - 17, [f.x + 6, f.y + 2, f.x - 14, f.y + 15]), 5, '#fff'); else if (f.ring) { g.strokeStyle = '#ffe45c'; g.lineWidth = 5 * (1 - k) + 1; g.beginPath(); g.ellipse(f.x, f.y, 24 + k * 62, 9 + k * 20, 0, 0, TAU); g.stroke(); } else { g.fillStyle = f.col; g.beginPath(); g.arc(f.x, f.y, f.r * (1 + k), 0, TAU); g.fill(); } g.globalAlpha = 1; }
   const b = S.bubble, at = b && pile.out.find(o => o.s === b.s); if (at) { // always the same size on screen, however tall the pile
-    const left = at.x > 0; g.save(); const u = Math.min(1, b.t * 9) / z; g.translate(at.x + (left ? -1 : 1) * (at.s.k.w / 2 + 4), at.y - at.s.k.h * 0.7); g.scale(u, u);
+    const foot = (ground - 14) / z - S.lift, gone = at.y - at.s.k.h * 0.7 > foot, left = gone || at.x > 0; g.save(); const u = Math.min(1, b.t * 9) / z;
+    if (gone) { const k = at.s.k; g.translate(-220 / z, foot - 26 / z); place(30 / z, 34 / z, 52 / Math.max(k.w, k.h) / z, () => drawThing(k, 0, 0, 0, at.s.mad ? 3 : scared, 0, at.s.poo, busy(at.s))); } // sits below the picture: show who is talking
+    else g.translate(at.x + (left ? -1 : 1) * (at.s.k.w / 2 + 4), at.y - at.s.k.h * 0.7); g.scale(u, u);
     g.font = '800 16px system-ui,"Segoe UI",sans-serif'; const rows = b.text.match(/.{1,17}(\s|$)/g), w = Math.max(...rows.map(r => g.measureText(r.trim()).width)) + 22, x0 = left ? -w - 10 : 10;
     shape('#fff', () => { g.roundRect(x0, -10 - rows.length * 20, w, 12 + rows.length * 20, 11); }, 2.4); g.fillStyle = '#fff'; g.beginPath(); poly(left ? [-13, -14] : [13, -14], [0, -3], left ? [-13, -4] : [13, -4])(); g.fill(); shape(null, () => { g.moveTo(left ? -10 : 10, -15); g.lineTo(0, -3); g.lineTo(left ? -10 : 10, -4); }, 2.4); g.fillStyle = INK; g.textAlign = 'center'; rows.forEach((r, i) => g.fillText(r.trim(), x0 + w / 2, -8 - (rows.length - 1 - i) * 20)); g.restore();
   }
-  for (const p of S.pops) { const k = p.t / p.life; g.save(); g.globalAlpha = clamp((1 - k) * 3, 0, 1); g.translate(p.x + S.pan, p.y - k * 24 / z); const q = (calm ? 1 : 1 + 0.5 * Math.max(0, 1 - p.t * 8)) / z; g.scale(q, q); text(p.text, 0, 0, p.size, p.col); g.restore(); }
+  for (const p of S.pops) { const k = p.t / p.life; g.save(); g.globalAlpha = clamp((1 - k) * 3, 0, 1); g.translate(p.x + S.pan, p.y - (down ? S.lift : 0) - k * 24 / z); const q = (calm ? 1 : 1 + 0.5 * Math.max(0, 1 - p.t * 8)) / z; g.scale(q, q); text(p.text, 0, 0, p.size, p.col); g.restore(); }
   g.restore();
 }
 /** A framed 4:5 print with the pile filling it, ready to send around. */
@@ -718,24 +736,33 @@ function souvenir() {
   } catch { return ''; } finally { g = was; }
 }
 function hand(x, y) { shape('#fff', () => { g.moveTo(x - 4, y); g.arc(x, y, 4.5, Math.PI, 0); g.lineTo(x + 4.5, y + 13); g.quadraticCurveTo(x + 18, y + 13, x + 17, y + 24); g.quadraticCurveTo(x + 16, y + 38, x + 4, y + 38); g.quadraticCurveTo(x - 6, y + 37, x - 14, y + 22); g.quadraticCurveTo(x - 11, y + 15, x - 4.5, y + 21); g.closePath(); }); }
+/** With the camera up at the top of the pile, the whole of it in small, and a warning of the pothole nobody can see coming. */
+function overview() {
+  const top = layout(), k = Math.min(0.2, 262 / (-top.y + 60)), x = W - edge - 48, y = H - 32; g.save(); g.globalAlpha = clamp((S.lift - 40) / 60, 0, 1); shape('#fff6e2c8', box(x - 48, 74, 96, H - 92, 14), 3); g.beginPath(); g.roundRect(x - 47, 75, 94, H - 94, 13); g.clip();
+  g.fillStyle = '#686b76'; g.fillRect(x - 48, y, 96, 40); g.translate(x, y); g.scale(k, k); drawBike(0); for (const o of top.out) drawThing(o.s.k, o.x, o.y, o.a, 0, 0, o.s.poo, busy(o.s)); g.restore();
+  if (S.hole && !S.hole.hit && Math.sin(S.t * 14) > -0.4) { const cx = W / 2 + 190, cy = H - 14; shape(SUN, () => { g.moveTo(cx, cy - 36); g.lineTo(cx + 21, cy); g.lineTo(cx - 21, cy); g.closePath(); }); text('!', cx, cy - 4, 23, INK, null); }
+}
 const knows = store.get('xom.knows') === '1';
 function draw() {
   g.setTransform(px, 0, 0, px, 0, 0); g.imageSmoothingQuality = 'high'; if (S.shake && !calm) g.translate(rand(-7, 7) * S.shake, rand(-7, 7) * S.shake);
   scene(W, H, ROAD, S.zoom, false); g.setTransform(px, 0, 0, px, 0, 0);
   if (S.mode !== 'play' && S.mode !== 'paused') return;
-  const n = S.stack.length; g.save(); g.translate(W / 2 - 128, 46); g.scale(1 + S.pulse * 0.35, 1 + S.pulse * 0.35); text(String(n), 0, 15, 46, '#fff'); g.restore();
-  if (S.best) text('Kỷ lục ' + S.best, W / 2 - 128, 82, 14, SUN);
+  const n = S.stack.length; g.save(); const side = W > H ? 112 : 72; g.translate(side, 46); g.scale(1 + S.pulse * 0.35, 1 + S.pulse * 0.35); text(String(n), 0, 15, 46, '#fff'); g.restore();
+  if (S.best) text('Kỷ lục ' + S.best, W > H ? 112 : 72, 82, 14, SUN);
   if (n) { // which way it is going, how close to the end, and where to pull
     const k = clamp(S.tilt / 0.62, -1, 1), y = H - 30, bad = Math.abs(k) > 0.45; shape(CREAM, box(W / 2 - 96, y - 8, 192, 16, 8)); g.fillStyle = '#ff5a4a'; for (const s of [0, 1]) { g.beginPath(); g.roundRect(W / 2 + (s ? 58 : -94), y - 6, 36, 12, s ? [0, 6, 6, 0] : [6, 0, 0, 6]); g.fill(); } g.fillStyle = '#6fcf8e'; g.fillRect(W / 2 - 26, y - 6, 52, 12); shape(null, box(W / 2 - 96, y - 8, 192, 16, 8));
     shape(bad ? RED : '#fff', oval(W / 2 + k * 86, y, 12), 3); face(W / 2 + k * 86, y - 2, 0.6, bad ? 1 : 0);
     if (bad) { const s = -Math.sign(k), q = Math.sin(S.t * 14) * 4; for (const o of [0, 13]) shape(SUN, () => { const x = W / 2 + s * (120 + o + q); g.moveTo(x, y - 10); g.lineTo(x + s * 11, y); g.lineTo(x, y + 10); g.closePath(); }); }
   }
-  if (!knows && S.hang && !n && !S.hang.falling) { text('Chạm để thả!', W / 2, 178, 30, '#fff'); hand(W / 2, 200 + Math.abs(Math.sin(S.t * 5)) * 10); }
-  else if (!knows && n >= 1 && n < 6 && S.leaned < 0.5) { text(tilt.live ? 'Nghiêng máy để giữ thăng bằng' : 'Kéo trái phải để giữ thăng bằng', W / 2, 142, 22, '#fff');
-    if (tilt.live) { g.save(); g.translate(W / 2, 194); g.rotate(Math.sin(S.t * 3) * 0.4); shape(INK, box(-19, -33, 38, 66, 8)); shape('#a9dbe8', box(-14, -26, 28, 50, 3), 0); g.restore(); } else hand(W / 2 + Math.sin(S.t * 3) * 62, 160); }
+  if (S.lift > 40) overview();
+  const tx = W > H ? W * 0.77 : W / 2, ty = W > H ? 150 : 142; // beside the pile when there is room
+  if (!knows && S.hang && !n && !S.hang.falling) { text('Chạm để thả!', tx, ty + 36, 30, '#fff'); hand(tx, ty + 58 + Math.abs(Math.sin(S.t * 5)) * 10); }
+  else if (!knows && n >= 1 && n < 6 && S.leaned < 0.5) { text(tilt.live ? 'Nghiêng máy để giữ thăng bằng' : 'Kéo trái phải để giữ thăng bằng', tx, ty, 22, '#fff');
+    if (tilt.live) { g.save(); g.translate(tx, ty + 52); g.rotate(Math.sin(S.t * 3) * 0.4 + (W > H ? Math.PI / 2 : 0)); shape(INK, box(-19, -33, 38, 66, 8)); shape('#a9dbe8', box(-14, -26, 28, 50, 3), 0); g.restore(); } else hand(tx + Math.sin(S.t * 3) * 62, ty + 18); }
 }
 
 /* ---------- tilt: on a phone, leaning the phone is the steering ---------- */
+const upright = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 599px)'); // a phone, not a tablet
 const phone = matchMedia('(pointer: coarse)').matches && 'DeviceOrientationEvent' in window;
 const tilt = { live: false, now: 0, zero: null, on: false };
 /** How far the screen leans to the right, in degrees; holds for a phone lying flat, held upright, or turned sideways. */
@@ -745,7 +772,7 @@ function sideways(beta, gamma, turn = 0) {
 }
 function onTilt(e) {
   if (e.beta == null || e.gamma == null) return; // no sensor: dragging still works
-  const a = sideways(e.beta, e.gamma, screen.orientation?.angle ?? window.orientation ?? 0);
+  const a = sideways(e.beta, e.gamma, window.orientation ?? screen.orientation?.angle ?? 0);
   tilt.zero ??= clamp(a, -12, 12); tilt.now = a - tilt.zero; tilt.live = true; // however the phone is held at the start counts as level
 }
 async function askTilt() { // iPhones ask the player first, and only straight after a tap
@@ -779,6 +806,10 @@ $('save').onclick = async e => {
     await navigator.share({ files: [file], text: `Tôi chở được ${S.count} món! Bạn chở được bao nhiêu?${location.protocol === 'https:' ? ' ' + location.href : ''}` });
   } catch (err) { if (err.name !== 'AbortError') { canShare = false; $('save').textContent = 'Lưu ảnh khoe'; $('save').click(); } }
 };
+$('turn').onclick = async () => { // Android can be turned from here; an iPhone has to be turned by hand
+  try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); }
+  catch { if (document.fullscreenElement) document.exitFullscreen(); $('turn').querySelector('small').textContent = 'Không xoay? Tắt khóa xoay màn hình'; }
+};
 $('play').onclick = $('again').onclick = $('restart').onclick = async () => { unlock(); await askTilt(); begin(); }; $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 const soundUI = () => { for (const c in off) $(c).checked = !off[c]; $('sound').setAttribute('data-quiet', String(off.music && off.voice)); };
@@ -789,9 +820,12 @@ $('mixer').onclose = () => { if (riding) pause(false); };
 addEventListener('blur', () => { keys.left = keys.right = hold = false; fingers.clear(); });
 
 function fit() {
-  const w = innerWidth, h = innerHeight; sprites.clear(); H = clamp(W * h / w, 580, 900); const z = Math.min(w / W, h / H);
+  const w = innerWidth, h = innerHeight, lying = W > H; sprites.clear();
+  if (w / h < 0.7) { W = 400; H = clamp(W * h / w, 580, 900); } else { H = clamp(h / 0.9, 440, 900); W = Math.min(H * w / h, 1600); }
+  ROAD = low() ? 84 : 105; const z = Math.min(w / W, h / H); $('turn').hidden = !upright.matches;
   $('stage').style.width = W * z + 'px'; $('stage').style.height = H * z + 'px';
-  px = z * Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * px); cv.height = Math.round(H * px);
+  px = z * Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * px); cv.height = Math.round(H * px); edge = (W * z - ($('sound').offsetLeft || W * z - 56) - 46) / z;
+  if (lying !== W > H) { tilt.zero = null; pause(true); } // turned over in the middle of a ride: wait until it is held steady again
 }
 addEventListener('resize', fit); fit(); soundUI(); reset('title');
 let last = 0;
