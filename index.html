@@ -122,74 +122,141 @@ function music() {
 
 /* ---------- drawing helpers ---------- */
 const INK = '#3b2430', SKIN = '#ffcfa8', RED = '#d93a32', SUN = '#ffc933', CREAM = '#fff6e2';
-function shape(fill, path, line = 2.6) { g.beginPath(); path(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = line; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); } }
+function shape(fill, path, line = 2.6, edge = INK) { g.beginPath(); path(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = line; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = edge; g.stroke(); } }
+/** A shape with volume: the light comes from the top left, so that edge is lit and the opposite one is in shade. */
+function solid(fill, path, line = 2.6, d = 4) {
+  shape(fill, path, 0); g.save(); g.beginPath(); path(); g.clip();
+  for (const [s, c] of [[-1, '#3a0f3a30'], [0.5, '#ffffff6b']]) { g.beginPath(); g.rect(-4000, -4000, 8000, 8000); g.save(); g.translate(s * d * 0.7, s * d); path(); g.restore(); g.fillStyle = c; g.fill('evenodd'); }
+  g.restore(); if (line) shape(null, path, line);
+}
 const oval = (x, y, a, b = a, r = 0) => () => g.ellipse(x, y, a, b, r, 0, TAU);
 const box = (x, y, w, h, r = 4) => () => g.roundRect(x, y, w, h, r);
 const poly = (...p) => () => { p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
-function limb(x0, y0, x1, y1, w, col) { g.lineCap = 'round'; for (const [c, ww] of [[INK, w + 4.6], [col, w]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineWidth = ww; g.strokeStyle = c; g.stroke(); } }
-function text(t, x, y, size, col, edge = INK) { g.font = `900 ${size}px system-ui,"Segoe UI",sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; if (edge) { g.lineWidth = size * 0.24; g.strokeStyle = edge; g.strokeText(t, x, y); } g.fillStyle = col; g.fillText(t, x, y); }
-const gleam = (x, y, a, b, r = 0) => { g.fillStyle = '#ffffff70'; g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); };
-let blink = false;
-function face(x, y, k = 1, mood = 0) { // 0 happy, 1 frightened, 2 knocked silly
-  g.save(); g.translate(x, y); g.scale(k, k);
-  g.fillStyle = '#ff6f6f66'; for (const e of [-12, 12]) { g.beginPath(); g.ellipse(e, 7, 4, 2.8, 0, 0, TAU); g.fill(); }
-  for (const e of [-7, 7]) {
-    if (mood === 2) shape(null, () => { g.moveTo(e - 3, -3); g.lineTo(e + 3, 3); g.moveTo(e + 3, -3); g.lineTo(e - 3, 3); }, 2.4);
-    else if (mood === 1) { shape('#fff', oval(e, 0, 5.4, 6.4), 2); g.fillStyle = INK; g.beginPath(); g.arc(e, 1, 2.1, 0, TAU); g.fill(); }
-    else if (blink) shape(null, () => { g.moveTo(e - 3.4, 0.5); g.lineTo(e + 3.4, 0.5); }, 2.4);
-    else { g.fillStyle = INK; g.beginPath(); g.ellipse(e, 0, 3.2, 3.9, 0, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(e + 1.1, -1.4, 1.2, 0, TAU); g.fill(); }
-  }
-  shape('#8c1f2b', mood === 1 ? oval(0, 11, 4, 5) : mood === 2 ? oval(0, 10, 5, 2) : () => { g.arc(0, 6.5, 5.5, 0, Math.PI); g.closePath(); }, 2);
-  if (!mood) { g.fillStyle = '#ff8b8b'; g.beginPath(); g.ellipse(0, 10.4, 2.8, 1.5, 0, 0, TAU); g.fill(); }
-  g.restore();
+/** A start point, then curves [bend x, bend y, end x, end y] or straight lines [x, y]. */
+const bend = (x, y, ...to) => () => { g.moveTo(x, y); for (const p of to) p.length === 2 ? g.lineTo(...p) : g.quadraticCurveTo(...p); };
+const dot = (x, y, a, col, b = a) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill(); };
+/** Several rounds melted into one: leaves and clouds. */
+function clump(fill, shade, line, ...rounds) {
+  const path = () => rounds.forEach(([x, y, a, b = a]) => { g.moveTo(x + a, y); g.ellipse(x, y, a, b, 0, 0, TAU); });
+  if (line) shape(null, path, line * 2); shape(shade, path, 0); g.save(); g.beginPath(); path(); g.clip(); g.translate(-3, -5); shape(fill, path, 0); g.restore();
 }
-const bandage = (y, r) => { shape('#fff', box(-r, y, r * 2, 8, 3), 2.2); g.fillStyle = '#ff6a5a'; g.fillRect(r * 0.4 - 1.2, y + 1, 2.6, 6); g.fillRect(r * 0.4 - 3, y + 2.8, 6, 2.6); };
+function rope(path, w, col) { shape(null, path, w + 4.6); shape(null, path, w, col); g.save(); g.translate(-w * 0.17, -w * 0.2); shape(null, path, w * 0.26, '#ffffff66'); g.restore(); }
+const limb = (x0, y0, x1, y1, w, col) => rope(bend(x0, y0, [x1, y1]), w, col);
+function text(t, x, y, size, col, edge = INK) { g.font = `900 ${size}px system-ui,"Segoe UI",sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; if (edge) { g.lineWidth = size * 0.24; g.strokeStyle = edge; g.strokeText(t, x, y); } g.fillStyle = col; g.fillText(t, x, y); }
+const gleam = (x, y, a, b, r = 0) => { g.fillStyle = '#ffffff80'; g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); };
+let blink = false;
+/* moods: 0 happy, 1 frightened, 2 knocked silly. An animal's mouth goes under its own nose, so eyes and mouth are placed apart. */
+function place(x, y, k, draw) { g.save(); g.translate(x, y); g.scale(k, k); draw(); g.restore(); }
+const eye = (x, y, k, m, side = 0) => place(x, y, k, () => {
+  if (m === 2) shape(null, () => { g.moveTo(-3, -3); g.lineTo(3, 3); g.moveTo(3, -3); g.lineTo(-3, 3); }, 2.6);
+  else if (m === 1) { shape('#fff', oval(0, 0, 5.6, 6.6), 2); dot(-side * 0.6, 1, 2.3, INK); dot(-side * 0.6 + 0.8, 0.2, 0.8, '#fff'); if (side) shape(null, bend(-side * 3, -11.5, [side * 1.5, -12, side * 5, -8.5]), 2); }
+  else if (blink) shape(null, bend(-3.6, 0, [0, 2.6, 3.6, 0]), 2.4);
+  else { dot(0, 0, 3.5, INK, 4.5); dot(1.2, -1.7, 1.45, '#fff'); dot(-1.1, 1.8, 0.75, '#ffffffc0'); }
+});
+const eyes = (x, y, k, m, gap = 7) => { for (const s of [-1, 1]) eye(x + s * gap * k, y, k, m, s); };
+const cheeks = (x, y, k, gap = 12.5) => { for (const s of [-1, 1]) dot(x + s * gap * k, y, 4 * k, '#ff5f6f66', 2.8 * k); };
+const mouth = (x, y, k, m) => place(x, y, k, () => {
+  if (m === 1) { shape('#8c1f2b', oval(0, 3.8, 4, 5), 2); dot(0, 6.4, 2.4, '#ff8b8b', 1.6); }
+  else if (m === 2) { shape('#ff8b8b', bend(0.5, 3, [0.5, 9.5, 3.2, 9], [6, 8.5, 5, 2.5]), 1.8); shape(null, bend(-5.5, 3.5, [-2.8, 0, 0, 3], [2.8, 5.5, 5.5, 2]), 2.4); }
+  else { const lips = () => { g.arc(0, 0, 5.6, 0, Math.PI); g.closePath(); }; shape('#8c1f2b', lips, 0); dot(0, 4.4, 3, '#ff8b8b', 1.8); g.fillStyle = '#fff'; g.fillRect(-4, 0, 8, 1.7); shape(null, lips, 2); }
+});
+const face = (x, y, k = 1, m = 0) => { cheeks(x, y + 7 * k, k); eyes(x, y, k, m); mouth(x, y + 6.5 * k, k, m); };
+/** Gauze wound round the crown of a head and knotted at the side: the head's centre and radii, and the line just above the brows. */
+function bandage(x, y, a, b, brow) {
+  const f = Math.asin((brow - y) / b), w = a * Math.cos(f) + 1.6, top = y - b - 2.6, high = brow - top, up = k => brow - high * k, crease = '#c3bad6';
+  const crown = () => { g.ellipse(x, y, a + 1.8, b + 2.6, 0, Math.PI - f, TAU + f); g.quadraticCurveTo(x, brow + 2, x - w, brow); g.closePath(); };
+  for (const [dy, r] of [[-3.6, 0.5], [2, -0.55]]) solid('#fff', oval(x - w - 4.4, up(0.36) + dy, 5, 2.3, r), 2, 1); // the loose ends of the knot
+  solid('#fff', crown, 2.6, 1.8); g.save(); g.beginPath(); crown(); g.clip();
+  for (const k of [0.38, 0.72]) shape(null, bend(x - a - 3, up(k), [x, up(k) + 2.4, x + a + 3, up(k)]), 1.2, crease);
+  shape('#fff', bend(x - w, up(0.12), [x - w * 0.1, up(0.45), x + w * 0.5, up(1.2)], [x + w * 1.05, up(1.1)], [x + w * 0.3, up(0.3), x - w * 0.7, up(-0.25)]), 1.2, crease); // the last turn goes across the others
+  g.restore(); shape(null, crown, 2.6); solid('#fff', oval(x - w - 0.4, up(0.36), 2.5, 2.9), 2, 1);
+  const c = Math.max(1.5, high * 0.17), cx = x + w * 0.3, cy = up(0.48); g.fillStyle = '#ee3d34'; for (const [p, q] of [[0.6, 1.7], [1.7, 0.6]]) { g.beginPath(); g.roundRect(cx - c * p, cy - c * q, c * p * 2, c * q * 2, 0.5); g.fill(); }
+}
+/** Two crossed sticking plasters, for things that have no head to wrap. */
+const plaster = (x, y, k = 1) => place(x, y, k, () => { for (const a of [0.75, -0.75]) { g.save(); g.rotate(a); solid('#f6c793', box(-10, -3.4, 20, 6.8, 3.4), 1.8, 1.4); if (a < 0) shape('#fff1d8', box(-3.6, -3.2, 7.2, 6.4, 1.2), 1.1, '#c98f55'); for (const s of [-7, 7]) for (const v of [-1.1, 1.1]) dot(s, v, 0.55, '#b87a43'); g.restore(); } });
+const leg = (x, w, h, col, hoof) => { solid(col, box(x - w / 2, -h, w, h - 0.5, 3), 2.4, 2); shape(hoof, box(x - w / 2, -5, w, 4.5, 2), 2); };
 
-/* ---------- the neighbourhood: w and h are what the stack uses, kg is how hard it pulls ---------- */
+const sprites = new Map();
+/** Paints once and keeps the picture, so rich drawings cost a phone no more than plain ones. The box is what the drawing needs, in its own units. */
+function stamp(key, x, y, w, h, paint) {
+  if (g !== screen2d) { paint(); return; } // the souvenir photo is larger than the screen
+  const r = Math.min(3, px * 1.25); let c = sprites.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = Math.ceil(w * r); c.height = Math.ceil(h * r);
+    g = c.getContext('2d'); try { g.scale(r, r); g.translate(-x, -y); paint(); } finally { g = screen2d; }
+    sprites.set(key, c);
+  }
+  g.drawImage(c, x, y, c.width / r, c.height / r);
+}
+
+/* ---------- the neighbourhood: w and h are what the stack uses, kg is how hard it pulls, loop is the length of its little dance ---------- */
 const THINGS = {
   baby: { w: 38, h: 46, kg: 0.6, say: ['Hé lô!', 'Cao quá!', 'Vui ghê!'], draw(m) {
-    limb(-8, -7, -15, -3, 7, SKIN); limb(8, -7, 15, -3, 7, SKIN); limb(-10, -18, -18, -14, 6, SKIN); limb(10, -18, 18, -14, 6, SKIN);
-    shape('#ffd23f', box(-11, -22, 22, 20, 8)); shape('#fff', oval(0, -12, 5, 4), 1.8); shape(SKIN, oval(0, -31, 17, 15.5)); shape(null, () => { g.moveTo(-1, -46); g.quadraticCurveTo(8, -54, 2, -54); }, 3); gleam(-8, -40, 4, 2, -0.5);
-    face(0, -32, 0.82, m); if (m === 2) bandage(-45, 13); } },
+    const up = m === 1 ? -10 : 0; for (const s of [-1, 1]) { limb(s * 8, -7, s * 15, -4, 7, SKIN); limb(s * 9, -18, s * 18, -15 + up, 6, SKIN); }
+    solid('#ffd23f', box(-11.5, -23, 23, 21.5, 9)); shape('#fff', oval(0, -11.5, 6, 5), 1.8); text('★', 0, -8.6, 8, RED, null);
+    for (const s of [-1, 1]) solid(SKIN, oval(s * 16.5, -30, 3.4, 4), 2.4, 1.5); shape(null, bend(-1, -46, [9, -55, 2, -55], [-3, -54, 0, -51]), 2.8);
+    solid(SKIN, oval(0, -31, 17, 15.5)); face(0, -32, 0.9, m); if (m === 2) bandage(0, -31, 17, 15.5, -38.5); } },
   granny: { w: 50, h: 62, kg: 1, say: ['Từ từ thôi con!', 'Nhích vô chút!', 'Ra chợ hả con?'], draw(m) {
-    shape('#7a4fb5', box(-20, -30, 40, 29, 11)); g.fillStyle = '#ffffff66'; for (const [x, y] of [[-12, -18], [-3, -9], [6, -20], [13, -10], [-13, -6]]) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); }
-    limb(-17, -21, -21, -7, 7, '#7a4fb5'); limb(17, -21, 21, -7, 7, '#7a4fb5'); shape('#e4e1ea', oval(0, -40, 18, 14)); shape(SKIN, oval(0, -37, 15, 13.5)); face(0, -38, 0.8, m); if (m === 2) bandage(-51, 14);
-    shape('#f0d9a2', () => { g.moveTo(-30, -45); g.quadraticCurveTo(-10, -53, 0, -67); g.quadraticCurveTo(10, -53, 30, -45); g.quadraticCurveTo(0, -39, -30, -45); g.closePath(); }); shape(null, () => { g.moveTo(-17, -49); g.quadraticCurveTo(0, -45, 17, -49); g.moveTo(-8, -56); g.quadraticCurveTo(0, -54, 8, -56); }, 1.4); } },
+    solid('#8d5fcb', bend(-13, -31, [-23, -20, -22, -5], [-22, -1, -18, -1], [18, -1], [22, -1, 22, -5], [23, -20, 13, -31])); for (const [x, y] of [[-15, -7], [-9, -20], [10, -19], [15, -6]]) { for (let i = 0; i < 5; i++) dot(x + Math.cos(i * TAU / 5) * 2, y + Math.sin(i * TAU / 5) * 2, 1.4, '#ffd6ee'); dot(x, y, 1.1, SUN); }
+    shape(null, bend(0, -25, [0, -2]), 1.4); for (const s of [-1, 1]) { rope(bend(s * 16, -23, [s * 20, -12, s * 7, -9]), 7, '#8d5fcb'); solid(SKIN, oval(s * 4.5, -8.5, 4.4, 3.8), 2.2, 1.5); }
+    const hat = () => { solid('#f3dca6', bend(-30, -44, [-9, -52, 0, -67], [9, -52, 30, -44], [0, -38, -30, -44])); shape(null, () => { for (const [a, y] of [[19, -48], [12, -53], [6, -59]]) { g.moveTo(-a, y); g.quadraticCurveTo(0, y + 4.5, a, y); } }, 1.2, '#a98446'); }; if (m === 2) { g.save(); g.translate(15, -49); g.rotate(0.6); g.translate(0, 50); hat(); g.restore(); }
+    solid('#dcd9e8', oval(0, -37, 18.5, 14.5)); solid(SKIN, oval(0, -35, 14.5, 13.5)); face(0, -35.5, 0.78, m); if (m !== 2) shape(null, () => { for (const s of [-1, 1]) { g.moveTo(s * 5.5 + 5, -35.5); g.arc(s * 5.5, -35.5, 5, 0, TAU); } }, 1.3, '#8a5a2b');
+    if (m === 2) bandage(0, -36, 16.5, 14.5, -42.5); else hat(); } },
   uncle: { w: 60, h: 64, kg: 1.5, say: ['Tính tiền sau nha!', 'Còn chỗ mà!', 'Xe êm phết!'], draw(m) {
-    limb(-16, -6, -26, -4, 10, '#3c6ab0'); limb(16, -6, 26, -4, 10, '#3c6ab0'); shape('#fff', oval(0, -21, 26, 20)); g.fillStyle = '#3b243018'; g.beginPath(); g.ellipse(0, -10, 20, 8, 0, 0, TAU); g.fill();
-    shape(null, () => { g.arc(0, -14, 1.6, 0, TAU); }, 1.6); limb(-21, -29, -26, -13, 8, SKIN); limb(21, -29, 26, -13, 8, SKIN);
-    shape(SKIN, oval(0, -48, 17, 15.5)); shape(INK, () => { g.moveTo(-17, -50); g.quadraticCurveTo(-17, -66, 0, -65); g.quadraticCurveTo(17, -66, 17, -50); g.quadraticCurveTo(10, -59, 0, -58); g.quadraticCurveTo(-10, -59, -17, -50); g.closePath(); }, 1.5);
-    face(0, -50, 0.85, m); shape(INK, () => { g.moveTo(-8, -42); g.quadraticCurveTo(-4, -47, 0, -44.5); g.quadraticCurveTo(4, -47, 8, -42); g.quadraticCurveTo(0, -42.5, -8, -42); g.closePath(); }, 1); if (m === 2) bandage(-63, 14); } },
+    for (const s of [-1, 1]) limb(s * 15, -7, s * 25, -6, 10, '#3f74c4'); solid(SKIN, oval(0, -20, 26, 19)); dot(0, -4.4, 1.4, INK);
+    solid('#fff', bend(-13, -41, [-9, -31, 0, -31], [9, -31, 13, -41], [18, -38], [20, -31, 25.5, -25], [28, -16, 23, -10], [0, -4, -23, -10], [-28, -16, -25.5, -25], [-20, -31, -18, -38], [-13, -41]));
+    for (const s of [-1, 1]) { limb(s * 22, -30, s * 27, -14, 8, SKIN); solid(SKIN, oval(s * 26.5, -10.5, 5, 4.4), 2.4, 1.6); solid(SKIN, oval(s * 17, -47, 3.4, 4.2), 2.4, 1.5); }
+    solid(SKIN, oval(0, -48, 17, 15.5)); solid('#4a3040', bend(-17.5, -48, [-19, -66, 0, -65.5], [19, -66, 17.5, -48], [13, -58, 3, -57.5], [-10, -57, -17.5, -48]), 2.2, 2.5);
+    cheeks(0, -43, 0.95); eyes(0, -50, 0.86, m); mouth(0, -41.5, 0.72, m); solid('#ffbd94', oval(0, -46.5, 3.6, 2.8), 1.8, 1.2); shape('#4a3040', bend(-10, -40.5, [-6, -46, 0, -43.8], [6, -46, 10, -40.5], [0, -41.5, -10, -40.5]), 1.4); if (m === 2) bandage(0, -49, 17.3, 16.5, -56.5); } },
   hen: { w: 42, h: 40, kg: 0.4, say: ['Cục tác!', 'Ò ó o!'], draw(m) {
-    for (const [a, c] of [[-0.5, '#2f9e6b'], [-0.1, '#d9552f'], [0.3, '#3c6ab0']]) { g.save(); g.translate(-13, -14); g.rotate(a); shape(c, oval(-10, -8, 5, 13, -0.8), 2.2); g.restore(); }
-    shape('#ff9140', oval(0, -14, 18, 13)); shape('#ff9140', oval(11, -28, 9.5, 9.5)); shape('#e8332c', () => { g.moveTo(4, -36); g.quadraticCurveTo(5, -44, 9, -38); g.quadraticCurveTo(12, -46, 14, -38); g.quadraticCurveTo(19, -42, 18, -34); g.closePath(); }, 2.2);
-    shape('#ffd23f', poly([19, -30], [28, -26], [19, -23]), 2.2); shape('#e8332c', oval(18, -20, 2.6, 4), 1.8); face(11, -29, 0.4, m); shape('#ffc07a', oval(-3, -15, 9.5, 6.5, 0.2), 2.2); } },
+    for (const [x, y, c] of [[-29, -17, '#d9552f'], [-31, -27, '#2f9e6b'], [-25, -36, '#2f5fa8']]) solid(c, bend(-8, -21, [-16, y - 9, x, y], [-17, y + 5, -10, -11], [-8, -21]), 2.2, 2.5);
+    for (const x of [-4, 5]) { limb(x, -6, x, -2.4, 2, '#ffb02e'); limb(x - 2, -2.4, x + 4, -2.4, 2, '#ffb02e'); }
+    solid('#d8693f', oval(-1, -17, 17, 12.5)); solid(RED, bend(3, -34, [2, -44, 7.5, -39.5], [9, -48, 12, -39.5], [18, -44, 16, -33]), 2.2, 2);
+    if (m) { solid('#8c1f2b', poly([12, -31], [23, -28], [12, -23]), 1.6, 0.1); solid('#ffc933', poly([12, -27.5], [22, -21], [12, -22]), 2, 1); } // the beak is its mouth
+    solid('#f7b84a', bend(-2, -14, [-3, -30, 2, -34], [8, -39.5, 14, -35.5], [18.5, -31, 15.5, -26], [18, -17, 11, -9], [3, -6, -2, -14])); solid('#ffc933', bend(15.5, -34, [23, -33, 28, -28], [21, -28, 15.5, -28.5], [15.5, -34]), 2, 1.5); if (!m) shape(null, bend(16, -30.6, [21, -30.6, 24, -29]), 1.2); solid(RED, oval(15, -22.5, 2.6, 4), 1.8, 1.3);
+    dot(8, -26, 2.8, '#ff5f6f70', 2); eye(10, -31, 0.62, m); solid('#b94e2d', bend(6, -21, [0, -27, -11, -22], [-18, -18, -19, -12], [-13, -14, -12, -9.5], [-7, -12, -5, -8], [5, -9, 6, -21]), 2.2, 2.5); if (m === 2) bandage(8.2, -30, 8.8, 8, -35.4); } },
   pig: { w: 64, h: 44, kg: 1.4, say: ['Ụt ịt!', 'Éc éc!'], draw(m) {
-    for (const x of [-18, -8, 8, 18]) shape('#e97f9b', box(x - 4, -10, 8, 10, 3)); shape(null, () => { g.moveTo(-29, -24); g.quadraticCurveTo(-37, -30, -31, -33); g.quadraticCurveTo(-27, -29, -34, -26); }, 2.4); shape('#ffb3c4', oval(-2, -23, 28, 17)); gleam(-10, -33, 11, 3.5, -0.15);
-    shape('#ffb3c4', oval(17, -27, 15.5, 14.5)); shape('#e97f9b', poly([5, -38], [8, -49], [17, -40])); shape('#e97f9b', poly([20, -41], [28, -48], [29, -36])); face(17, -31, 0.55, m); shape('#e97f9b', oval(19, -20, 7.5, 5.5), 2.2); g.fillStyle = INK; for (const x of [16.6, 21.4]) { g.beginPath(); g.ellipse(x, -20, 1.2, 2, 0, 0, TAU); g.fill(); } if (m === 2) bandage(-43, 12); } },
+    const pink = '#ffb3c4', deep = '#f58ca8'; rope(bend(-30, -27, [-40, -30, -36, -35], [-31, -38, -31, -32], [-32, -27, -39, -27]), 1.6, deep);
+    for (const x of [-14, 9]) leg(x, 9, 13, '#e67c98', '#8a4a5e'); for (const x of [-22, 2]) leg(x, 9, 13, pink, '#8a4a5e'); solid(pink, oval(-4, -25, 28, 18), 2.6, 5); gleam(-14, -36, 9, 3, -0.2);
+    solid(deep, bend(5, -35, [1, -47, 5, -51], [14, -49, 16, -40]), 2.4, 2.5); solid(deep, bend(19, -40, [23, -50, 32, -49], [34, -40, 29, -34]), 2.4, 2.5); solid(pink, oval(17, -26, 16.5, 15.5));
+    cheeks(17, -20.5, 0.72, 15.5); eyes(17.5, -31.5, 0.7, m, 9.5); solid(deep, oval(17.5, -23.5, 8, 5.4), 2.2, 2); for (const x of [14.7, 20.3]) dot(x, -23.5, 1.3, INK, 2.1); mouth(17.5, -16.6, 0.62, m); if (m === 2) bandage(17, -26, 16.5, 15.5, -36.8); } },
   buffalo: { w: 80, h: 52, kg: 1.8, say: ['Nghé ọ!', 'Trâu cũng đi!'], draw(m) {
-    for (const x of [-26, -14, 6, 16]) shape('#54515f', box(x - 5, -13, 10, 13, 3)); shape('#6b6878', oval(-6, -27, 32, 18)); gleam(-16, -38, 12, 3.5, -0.1); shape(null, () => { g.moveTo(-38, -28); g.quadraticCurveTo(-46, -20, -41, -11); }, 3);
-    shape('#e9dcc0', () => { g.moveTo(17, -40); g.quadraticCurveTo(2, -44, 6, -56); g.quadraticCurveTo(10, -47, 24, -46); g.quadraticCurveTo(38, -47, 42, -56); g.quadraticCurveTo(46, -44, 31, -40); g.closePath(); }); shape('#6b6878', oval(24, -31, 14, 15)); face(24, -34, 0.6, m); shape('#a7a3b5', oval(24, -20, 10, 6.5), 2.2); g.fillStyle = INK; for (const x of [20.5, 27.5]) { g.beginPath(); g.arc(x, -21, 1.5, 0, TAU); g.fill(); } if (m === 2) bandage(-45, 11); } },
+    const fur = '#8d8aa6', dark = '#6d6a86', hoof = '#3f3a4c'; shape(null, bend(-37, -33, [-47, -27, -43, -13]), 3.4); shape(INK, oval(-43, -10, 2.4, 4.4), 1);
+    for (const x of [-18, 10]) leg(x, 11, 16, dark, hoof); for (const x of [-29, -1]) leg(x, 11, 16, fur, hoof); solid(fur, oval(-7, -30, 32, 20.5), 2.6, 5.5); gleam(-19, -43, 10, 3, -0.18);
+    for (const s of [-1, 1]) { solid(dark, oval(24 + s * 17, -35.5, 7.5, 4, -s * 0.3), 2.4, 1.8); const h = x => 24 + s * x; solid('#f3e6c8', bend(h(5), -42, [h(20), -42, h(22), -58], [h(15), -49, h(5), -49]), 2.4, 2.4); shape(null, () => { g.moveTo(h(11), -48); g.lineTo(h(12.5), -43); g.moveTo(h(15), -49.5); g.lineTo(h(17.5), -45.5); }, 1.2, '#a98f62'); }
+    solid(fur, bend(11.5, -40, [14, -49, 24, -49], [34, -49, 36.5, -40], [38, -30, 33, -20], [15, -20], [10, -30, 11.5, -40])); shape('#4c4862', bend(17, -48.5, [17, -40, 20.5, -42.5], [23, -37, 25.5, -42.5], [30, -39, 31, -48.5], [24, -51.5, 17, -48.5]), 1.8);
+    eyes(24, -34, 0.72, m, 9.8); solid('#cdc7dc', oval(24, -19.5, 13, 9.6), 2.6, 3); for (const x of [19.4, 28.6]) dot(x, -24, 2, INK, 1.5); mouth(24, -18.8, 0.74, m); cheeks(24, -20, 0.7, 14); if (m === 2) bandage(24, -37, 12.8, 12.8, -41); } },
   fridge: { w: 48, h: 82, kg: 1.7, say: ['Tủ lạnh nè!', 'Còn bảo hành!'], draw(m) {
-    shape('#dcf0f5', box(-23, -81, 46, 80, 7)); g.fillStyle = '#ffffffa0'; g.fillRect(-19, -77, 5, 72); g.fillStyle = '#3b243014'; g.fillRect(14, -79, 7, 76); shape(null, () => { g.moveTo(-23, -52); g.lineTo(23, -52); });
-    shape('#93a7b5', box(-17, -46, 5, 17, 2), 1.8); shape('#93a7b5', box(-17, -68, 5, 12, 2), 1.8); face(3, -35, 0.95, m); shape(SUN, box(4, -74, 12, 11, 1.5), 1.6); shape(RED, oval(10, -74, 2), 1.4); shape('#7ed6a5', box(-6, -66, 9, 8, 1.5), 1.6); if (m === 2) bandage(-50, 22); } },
+    for (const x of [-18, 9]) shape('#5d6b78', box(x, -5, 9, 5, 1.5), 2); solid('#d6eff7', box(-23, -81.5, 46, 78, 9), 2.6, 6); g.fillStyle = '#ffffffb0'; g.fillRect(-15, -78, 3, 22); g.fillRect(-9, -78, 1.6, 22);
+    shape(null, bend(-23, -53, [23, -53])); g.fillStyle = '#ffffff90'; g.fillRect(-21, -51.4, 42, 2); for (const [y, h] of [[-48, 17], [-70, 12]]) solid('#93a9bb', box(-18.5, y, 5.4, h, 2.6), 1.8, 1.6); shape(null, () => { for (const x of [-9, -3, 3, 9]) { g.moveTo(x, -9); g.lineTo(x + 3, -9); } }, 1.8, '#7d97a8');
+    solid('#ffe066', box(5, -75, 13, 12, 1.5), 1.6, 1.5); shape(null, () => { for (const y of [-70.5, -67]) { g.moveTo(8, y); g.lineTo(15, y); } }, 1, '#b98a1e'); solid(RED, oval(11.5, -75.5, 2.2), 1.4, 1); text('♥', -4, -61, 12, '#ff5f8a'); face(2.5, -34, 1, m); if (m === 2) plaster(13, -15); } },
   tv: { w: 58, h: 46, kg: 1, say: ['Chiếu bóng đê!', 'Nét căng luôn!'], draw(m) {
-    shape(null, () => { g.moveTo(-4, -42); g.lineTo(-15, -54); g.moveTo(-2, -42); g.lineTo(9, -53); }, 2.4); shape('#a8683c', box(-28, -43, 56, 42, 7)); g.fillStyle = '#ffffff30'; g.fillRect(-24, -40, 48, 4); shape(m === 2 ? '#7f95a3' : '#bff0dc', box(-23, -37, 37, 30, 8)); face(-4, -25, 0.85, m); gleam(-15, -32, 5, 2, -0.5); shape(SUN, oval(21, -30, 3.4), 1.8); shape(SUN, oval(21, -19, 3.4), 1.8); if (m === 2) bandage(-43, 26); } },
-  speaker: { w: 50, h: 66, kg: 1.2, say: ['Alo alo!', 'Một hai ba dô!', 'Hát karaoke hông?'], draw(m) {
-    const b = m ? 0 : Math.max(0, Math.sin(S.t * 16)) * 1.6; shape('#3d3a4a', box(-24, -65, 48, 64, 6)); g.fillStyle = '#ffffff1c'; g.fillRect(-20, -62, 40, 4);
-    shape('#ff5fa0', oval(0, -46, 13 + b * 0.5)); shape('#ffe9f2', oval(0, -46, 10.5)); face(0, -48, 0.55, m); shape('#38c6d9', oval(0, -18, 15 + b)); shape('#25232e', oval(0, -18, 10)); shape('#6d6a7c', oval(0, -18, 4 + b), 1.8); shape(SUN, box(14, -62, 6, 4, 1), 1.4); if (m === 2) bandage(-62, 22); } },
+    shape(null, () => { g.moveTo(-3, -44); g.lineTo(-15, -55); g.moveTo(-1, -44); g.lineTo(10, -54); }, 2.2); for (const [x, y] of [[-15, -55], [10, -54]]) solid(RED, oval(x, y, 2.6), 1.6, 1); for (const x of [-21, 12]) shape('#6f4427', box(x, -5, 9, 5, 1.5), 2);
+    solid('#c17d45', box(-28, -45.5, 56, 42, 8), 2.6, 4.5); shape(null, () => { g.moveTo(-22, -5.8); g.quadraticCurveTo(-4, -8, 10, -6); }, 1.2, '#8f5529'); shape('#54393a', box(-24, -41.5, 39, 34, 9), 2);
+    solid(m === 2 ? '#8ea3b0' : '#bff5e1', box(-21, -38.5, 33, 28, 8), 1.6, 3); if (m === 2) shape(null, () => { for (const y of [-33, -20, -14]) { g.moveTo(-18, y); g.lineTo(9, y); } }, 1.2, '#ffffff80'); face(-4.5, -27, 0.86, m); gleam(-15, -34.5, 4.5, 1.7, -0.4);
+    for (const y of [-35, -25]) { solid(SUN, oval(21.4, y, 3.8), 1.8, 1.5); shape(null, bend(21.4, y - 2.4, [21.4, y]), 1.4); } shape(null, () => { for (const y of [-16, -12.5, -9]) { g.moveTo(18.6, y); g.lineTo(24.2, y); } }, 1.8, '#7a4a27'); if (m === 2) plaster(-21, -39, 0.95); } },
+  speaker: { w: 50, h: 66, kg: 1.2, loop: 0.4, say: ['Alo alo!', 'Một hai ba dô!', 'Hát karaoke hông?'], draw(m, t) {
+    const b = m ? 0 : Math.max(0, Math.sin(t)) * 1.7; solid('#4b475e', box(-24, -65.5, 48, 65, 7), 2.6, 5); for (const x of [-19, 19]) for (const y of [-60, -5.5]) dot(x, y, 1.7, '#a6a1bb');
+    [['#ff5fa0', -19, 0], [SUN, 19, 1], ['#38e0a0', -19, 2], ['#4fc3ff', 19, 3]].forEach(([c, x, i]) => dot(x, -34 + (i > 1 ? 5.5 : 0), !m && Math.sin(t + i * 1.6) > 0 ? 2.3 : 1.5, c));
+    solid('#ff5fa0', oval(0, -46.5, 15 + b * 0.4), 2.6, 2.5); shape('#fff0f6', oval(0, -46.5, 12.2), 1.8); face(0, -48.5, 0.7, m); solid('#38c6d9', oval(0, -17, 13.4 + b), 2.6, 2.5); shape('#2a2735', oval(0, -17, 9.6), 2); solid('#7f7a95', oval(0, -17, 4.4 + b), 1.8, 2); if (m === 2) plaster(16, -59, 0.95); } },
   rice: { w: 64, h: 34, kg: 1.3, say: ['Gạo quê đó!', 'Năm chục ký!'], draw(m) {
-    shape('#f1e2ba', () => { g.moveTo(-29, -2); g.quadraticCurveTo(-36, -18, -27, -32); g.quadraticCurveTo(0, -27, 27, -32); g.quadraticCurveTo(36, -18, 29, -2); g.quadraticCurveTo(0, 1, -29, -2); g.closePath(); }); shape(null, () => { g.moveTo(-26, -27); g.quadraticCurveTo(0, -22, 26, -27); }, 1.4); shape(null, () => { g.setLineDash([3, 3]); g.moveTo(-28, -7); g.quadraticCurveTo(0, -4, 28, -7); }, 1.2); g.setLineDash([]);
-    text('GẠO', -11, -10, 13, RED, null); face(14, -17, 0.62, m); } },
+    for (const s of [-1, 1]) solid('#e2cd97', oval(s * 29.5, -33, 4.4, 3.6, s * 0.6), 2.2, 1.5); solid('#f4e6bf', bend(-28, -1.5, [-37, -18, -27, -34.5], [0, -31, 27, -34.5], [37, -18, 28, -1.5], [0, 0, -28, -1.5]), 2.6, 4.5);
+    g.setLineDash([3.5, 3]); shape(null, bend(-26, -30, [0, -26.5, 26, -30]), 1.4, '#a98446'); g.setLineDash([]); text('GẠO', -12, -11.5, 14.5, RED, null); shape(null, bend(-28, -5.5, [-12, -4, 4, -4.6]), 2, '#3a9a55'); face(16, -18.5, 0.68, m); if (m === 2) plaster(-24, -26, 0.8); } },
   tree: { w: 44, h: 70, kg: 0.8, say: ['Tết tới rồi!', 'Quất nhà trồng!'], draw(m) {
-    shape('#8a5a3c', box(-3, -32, 6, 12, 1)); shape('#3a9a55', () => { g.moveTo(-19, -36); g.quadraticCurveTo(-24, -52, -10, -56); g.quadraticCurveTo(-6, -72, 4, -70); g.quadraticCurveTo(12, -66, 12, -57); g.quadraticCurveTo(25, -51, 19, -36); g.quadraticCurveTo(0, -24, -19, -36); g.closePath(); }); gleam(-8, -56, 5, 2.4, -0.6);
-    for (const [x, y] of [[-12, -47], [3, -61], [12, -47], [-10, -36], [3, -35], [0, -49]]) shape('#ff9d1f', oval(x, y, 4), 1.6); shape('#c8503c', poly([-19, -24], [19, -24], [15, -1], [-15, -1])); shape('#dc6a52', box(-21, -27, 42, 7, 2)); face(0, -13, 0.6, m); } },
-  cat: { w: 42, h: 38, kg: 0.4, say: ['Meo!', 'Gượng đã!'], draw(m) {
-    const t = m ? 0 : Math.sin(S.t * 5) * 3; limb(-15, -8, -24 + t, -23, 5, '#8c93a3'); shape('#8c93a3', oval(-2, -11, 18, 11)); shape('#fff', oval(6, -5, 6, 4), 1.8); shape('#8c93a3', poly([-4, -28], [0, -41], [8, -33])); shape('#8c93a3', poly([10, -33], [18, -41], [21, -28])); shape('#8c93a3', oval(9, -23, 13.5, 11.5));
-    shape(null, () => { for (const y of [-31, -30]) { g.moveTo(6 + (y + 31) * 6, -34); g.lineTo(7 + (y + 31) * 5, y); } g.moveTo(-6, -20); g.lineTo(-11, -21); g.moveTo(-6, -17); g.lineTo(-11, -16); g.moveTo(23, -20); g.lineTo(28, -21); g.moveTo(23, -17); g.lineTo(28, -16); }, 1.4); face(9, -25, 0.62, m); } },
+    solid('#8a5a3c', box(-3, -34, 6, 12, 1), 2.4, 1.5); clump('#4db863', '#2f8a4c', 2.6, [-9, -41, 12.5], [9, -41, 12.5], [0, -50, 14], [1, -61, 9]); shape(null, () => { for (const [x, y] of [[-14, -38], [6, -54], [14, -45], [-3, -44], [1, -66]]) { g.moveTo(x, y); g.quadraticCurveTo(x + 2, y - 3, x + 5, y - 2); } }, 1.4, '#2f8a4c');
+    for (const [x, y] of [[-13, -46], [4, -60], [12, -50], [-6, -35], [6, -38], [-4, -52]]) { solid('#ffa126', oval(x, y, 4.2), 1.6, 1.5); shape(null, bend(x, y - 4, [x + 2, y - 6]), 1.4, '#2f8a4c'); } for (const [x, y] of [[-20, -38], [14, -39]]) { solid(RED, box(x, y, 6, 9, 1), 1.4, 1); dot(x + 3, y + 4.5, 1.3, SUN); }
+    solid('#d4553f', poly([-18.5, -24], [18.5, -24], [14.5, -1], [-14.5, -1])); solid('#e8765e', box(-21, -29, 42, 7.5, 2.5), 2.4, 2); shape(null, bend(-15.2, -4.6, [15.2, -4.6]), 1.6, SUN); face(0, -15, 0.7, m); if (m === 2) plaster(14, -8, 0.7); } },
+  cat: { w: 42, h: 38, kg: 0.4, loop: 1.3, say: ['Meo!', 'Gượng đã!'], draw(m, a) {
+    const t = m ? 0 : Math.sin(a) * 3, fur = '#f7ae57', mark = '#cf7a2c'; rope(bend(-15, -7, [-27, -9, -23 + t, -26]), 5, fur); solid(fur, oval(-3, -12, 18, 11.5)); shape(null, () => { for (const x of [-15, -10, -5]) { g.moveTo(x, -20 - (x + 15) * 0.25); g.lineTo(x - 1, -14 - (x + 15) * 0.2); } }, 2.4, mark);
+    dot(9, -7, 7, '#fff', 5); for (const x of [3, 12]) solid('#fff', oval(x, -3, 4.4, 3), 2, 1.2);
+    for (const [p, q] of [[[-4, -28, -1, -42, 7, -35], [-1, -31, 0.4, -37.5, 4, -34]], [[9, -35, 17, -42, 20, -28], [12, -34, 15.8, -37.5, 17, -31]]]) { solid(fur, poly(p.slice(0, 2), p.slice(2, 4), p.slice(4)), 2.4, 1.5); shape('#ff9db0', poly(q.slice(0, 2), q.slice(2, 4), q.slice(4)), 0); }
+    solid(fur, oval(8, -24, 14.5, 12)); shape(null, () => { for (const [x, l] of [[4, 4], [8, 5.5], [12, 4]]) { g.moveTo(x, -35.2 + Math.abs(x - 8) * 0.12); g.lineTo(x, -35 + l); } }, 2, mark);
+    dot(8, -17.8, 7, '#fff', 4.4); cheeks(8, -20, 0.66, 16.5); eyes(8, -25, 0.74, m, 9); shape('#ff7f95', poly([6.2, -21.8], [9.8, -21.8], [8, -19.6]), 1.2); if (m) mouth(8, -18.4, 0.48, m); else shape(null, bend(4.2, -18.4, [6, -15.4, 8, -18.6], [10, -15.4, 11.8, -18.4]), 1.7);
+    shape(null, () => { for (const s of [-1, 1]) for (const [y, e] of [[-20.5, -22], [-18, -17]]) { g.moveTo(8 + s * 10.5, y); g.lineTo(8 + s * 18.5, e); } }, 1.2); if (m === 2) bandage(8, -24, 14.5, 12, -30.6); } },
   bed: { w: 90, h: 24, kg: 0.8, say: ['Nệm êm nè!', 'Rộng rãi rồi!'], draw(m) {
-    shape('#7cc4e8', box(-44, -23, 88, 22, 8)); g.fillStyle = '#ffffff90'; for (const x of [-35, -20, 18, 33]) g.fillRect(x, -21.6, 6, 19); shape(null, () => { g.moveTo(-41, -7); g.lineTo(41, -7); }, 1.4); face(3, -15, 0.62, m); } },
+    solid('#86cdf0', box(-44, -23.5, 88, 22.5, 9), 2.6, 4); g.fillStyle = '#ffffff85'; for (const x of [-35, -24, 18, 29]) g.fillRect(x, -21.8, 6, 19); for (const y of [-19.5, -4.6]) shape(null, bend(-41, y, [-13, y]), 1.3, '#3f8fbf'), shape(null, bend(13, y, [41, y]), 1.3, '#3f8fbf'); face(0, -16, 0.74, m); if (m === 2) plaster(-28, -12, 0.85); } },
 };
+for (const k in THINGS) THINGS[k].name = k;
 const NAMES = Object.keys(THINGS);
 const RANKS = [[0, 'Xe chưa kịp nổ máy'], [4, 'Chở được cả nhà'], [8, 'Tài xế có tiếng'], [13, 'Nhà xe Cả Xóm'], [19, 'Xe tải cũng chào thua'], [26, 'Huyền thoại quốc lộ']];
 
@@ -232,8 +299,9 @@ function land(top) {
 function topple() {
   S.hang = null; S.photo = souvenir(); // the last upright moment
   const { out } = layout();
-  for (const { s, x, y, a } of out) S.bodies.push({ k: s.k, x, y, a, vx: clamp(S.spin * -y * 0.5, -260, 260) + rand(-90, 90), vy: rand(-160, 0), va: Math.sign(S.tilt) * rand(1, 5) });
-  S.count = S.stack.length; S.high = -layout().y - 64; S.bubble = null; S.stack = []; S.mode = 'crash'; S.t = 0; S.shake = 1; SFX.crash(); pop('ĐỔ RỒI!', 0, -230 / S.zoom, '#ff6a55', 48, 1.6); puff(0, 0, 22, '#e9dcc8d0');
+  const row = Math.min(out.length, 5);
+  out.forEach(({ s, x, y, a }, i) => { const wide = i < out.length - out.length % row ? row : out.length % row; S.bodies.push({ k: s.k, x, y, a, seat: { x: ((i % row + 0.5) / wide - 0.5) * 340, y: 20 + Math.floor(i / row) * Math.min(20, 60 / Math.ceil(out.length / row)) }, vx: clamp(S.spin * -y * 0.5, -260, 260) + rand(-90, 90), vy: rand(-160, 0), va: Math.sign(S.tilt) * rand(1, 5) }); }); S.bodies.sort((a, b) => (a.seat?.y ?? 0) - (b.seat?.y ?? 0)); // the nearest row is drawn last
+  S.count = S.stack.length; S.high = -layout().y - 64; S.bubble = null; S.stack = []; S.mode = 'crash'; S.t = 0; S.fall = clamp(1 / S.zoom, 1, 5); /* a tall pile comes down as fast on screen as a short one */ S.shake = 1; SFX.crash(); pop('ĐỔ RỒI!', 0, -230 / S.zoom, '#ff6a55', 48, 1.6); puff(0, 0, 22, '#e9dcc8d0');
 }
 function step(dt) {
   if (S.mode === 'paused') return;
@@ -242,14 +310,14 @@ function step(dt) {
   for (const f of S.fx) { f.t += dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy * dt; } } S.fx = S.fx.filter(f => f.t < 0.6);
   for (const p of S.pops) p.t += dt; S.pops = S.pops.filter(p => p.t < p.life); S.shake = Math.max(0, S.shake - dt * 2);
   for (const b of S.bodies) {
-    if (b.rest) { if (b.loose && S.mode === 'play') b.x -= 150 * dt; continue; }
-    b.vy += 1100 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
+    if (b.rest) { const k = Math.min(1, dt * 8); b.a -= (b.a - Math.round(b.a / TAU) * TAU) * k; if (b.seat) { b.x += (b.seat.x - b.x) * k; b.y += (b.seat.y - b.y) * k; } if (b.loose && S.mode === 'play') b.x -= 150 * dt; continue; }
+    b.vy += 1100 * dt * (b.seat ? S.fall : 1); b.x += b.vx * dt; if (b.seat) b.x += (b.seat.x - b.x) * dt * 1.5; b.y += b.vy * dt; b.a += b.va * dt;
     const edge = W / 2 / S.zoom - 34; if (!b.loose && Math.abs(b.x) > edge) { b.x = Math.sign(b.x) * edge; b.vx *= -0.6; } // the pile-up stays in the picture
-    if (b.y > 14) { b.y = 14; if (b.vy > 170) { b.vy *= -0.35; b.vx *= 0.6; b.va *= 0.5; } else { b.rest = true; b.a = Math.round(b.a / (Math.PI / 2)) * Math.PI / 2; } }
+    if (b.y > 14) { b.y = 14; if (b.vy > 170) { b.vy *= -0.35; b.vx *= 0.6; b.va *= 0.5; } else b.rest = true; }
   }
   S.bodies = S.bodies.filter(b => b.x > -900);
   S.t += dt;
-  if (S.mode === 'crash') { if (S.t > 2.1) finish(); return; }
+  if (S.mode === 'crash') { S.zoom += (1 - S.zoom) * Math.min(1, dt * 2.5); if (S.t > 2.8) finish(); return; }
   if (S.mode !== 'play' && S.mode !== 'title') return;
   S.scroll += 150 * dt; S.hop = Math.max(0, S.hop - dt * 60);
   if (S.mode === 'title') { S.tilt = Math.sin(S.t * 1.7) * 0.07; S.zoom = Math.min(1, (H - ROAD - Math.max(H * 0.09, 64) - 130) / -layout().y); return; }
@@ -291,44 +359,63 @@ function finish() {
 }
 
 /* ---------- drawing the scene ---------- */
-const SKY = [[134, 208, 230], [255, 164, 104], [33, 39, 84]], LOW = [[226, 244, 236], [255, 214, 150], [84, 72, 130]]; // overhead and near the roofs: day, dusk, night
-const mix = (set, v) => { const i = v < 1 ? 0 : 1; return `rgb(${set[i].map((c, j) => Math.round(c + (set[i + 1][j] - c) * (v - i)))})`; };
+const SKY = [[134, 208, 230], [244, 206, 176], [255, 164, 104], [126, 86, 158], [33, 39, 84]], LOW = [[226, 244, 236], [255, 238, 200], [255, 214, 150], [244, 158, 150], [84, 72, 130]]; // overhead and near the roofs: day, late afternoon, sunset, dusk, night
+const mix = (set, v) => { const at = v * 2, i = Math.min(3, Math.floor(at)); return `rgb(${set[i].map((c, j) => Math.round(c + (set[i + 1][j] - c) * (at - i)))})`; };
 const WALLS = ['#ffcf73', '#f4a088', '#9fd3b4', '#c3b2e8', '#8cc8e2', '#ffe3b8', '#f7b6c6'], TILES = ['#b4493a', '#8d5b4a', '#4f7f86'];
 const SIGNS = [['PHỞ', RED], ['HỚT TÓC', '#2b6cb0'], ['CÀ PHÊ', '#7a4a2b'], ['TẠP HÓA', '#2f855a'], ['BÁNH MÌ', '#c05621'], ['SỬA XE', '#3b4a6b'], ['CHÈ', '#b83280'], ['KARAOKE', '#6b46c1']];
 const mod = (a, n) => ((a % n) + n) % n, dice = (i, n, salt = 0) => mod(Math.imul(i * 7 + salt * 13 + 5, 2654435761) >>> 11, n); // the same house every time it comes round
-const houseAt = i => { const floors = 2 + dice(i, 3, 1); return { w: 118 + dice(i, 3, 2) * 8, floors, h: 84 + floors * 46, wall: WALLS[dice(i, 7, 3)], tile: TILES[dice(i, 3, 4)], sign: SIGNS[mod(i, 8)], roof: dice(i, 3, 5), balcony: dice(i, 2, 6) }; };
-function drawHouse(i, x) {
-  const o = houseAt(i), top = -24 - o.h;
-  if (o.roof === 0) shape(o.tile, poly([x - 7, top + 2], [x + 14, top - 26], [x + o.w - 14, top - 26], [x + o.w + 7, top + 2]));
-  else { shape('#e9e2d2', box(x - 4, top - 9, o.w + 8, 13, 2)); if (o.roof === 1) { shape('#8b7f78', () => { g.moveTo(x + 24, top - 9); g.lineTo(x + 24, top - 20); g.moveTo(x + 56, top - 9); g.lineTo(x + 56, top - 20); }); shape('#c9d6dc', box(x + 18, top - 42, 44, 23, 8)); gleam(x + 32, top - 35, 9, 2.6); } else for (const dx of [16, 34, 84]) { shape('#c8503c', box(x + dx, top - 17, 13, 9, 2), 2); shape('#3a9a55', oval(x + dx + 6.5, top - 22, 9, 7), 2); } }
-  shape(o.wall, box(x, top, o.w, o.h, 1)); g.fillStyle = '#ffffff38'; g.fillRect(x + 2, top + 2, 9, o.h - 4); g.fillStyle = '#3b243012'; g.fillRect(x + o.w - 14, top + 2, 12, o.h - 4);
-  for (let f = 0; f < o.floors; f++) {
-    const y = top + 14 + f * 46; for (const wx of [18, o.w - 50]) { shape('#fff8ea', box(x + wx - 3, y - 3, 38, 33, 2), 2.2); shape('#a9dbe8', box(x + wx, y, 32, 27, 1), 1.8); g.fillStyle = '#ffffff80'; g.beginPath(); poly([x + wx + 4, y + 20], [x + wx + 18, y + 2], [x + wx + 23, y + 2], [x + wx + 9, y + 20])(); g.fill(); shape(null, () => { g.moveTo(x + wx + 16, y); g.lineTo(x + wx + 16, y + 27); }, 1.8); }
-    if (o.balcony && f === o.floors - 1) { shape(null, () => { for (let b = 0; b <= 8; b++) { g.moveTo(x + 10 + b * (o.w - 20) / 8, y + 20); g.lineTo(x + 10 + b * (o.w - 20) / 8, y + 36); } g.moveTo(x + 6, y + 20); g.lineTo(x + o.w - 6, y + 20); g.moveTo(x + 6, y + 36); g.lineTo(x + o.w - 6, y + 36); }, 2); const cloth = [RED, '#fff', SUN, '#3c6ab0']; for (let c = 0; c < 3; c++) shape(cloth[(c + mod(i, 4)) % 4], box(x + 26 + c * 24, y + 20, 13, 13, 2), 1.8); }
+const houseAt = i => { const floors = 2 + dice(i, 3, 1); return { w: 118 + dice(i, 3, 2) * 8, floors, h: 100 + floors * 46, wall: WALLS[dice(i, 7, 3)], tile: TILES[dice(i, 3, 4)], sign: SIGNS[mod(i, 8)], roof: dice(i, 3, 5), balcony: dice(i, 2, 6) }; };
+function house(i) { // one shop-house, its left wall at 0
+  const o = houseAt(i), w = o.w, top = -24 - o.h, line = (x0, y0, x1, y1, lw = 2, col) => shape(null, () => { g.moveTo(x0, y0); g.lineTo(x1, y1); }, lw, col);
+  if (o.roof === 0) { const tiles = poly([-7, top + 2], [14, top - 26], [w - 14, top - 26], [w + 7, top + 2]); solid(o.tile, tiles, 2.6, 4); shape(null, () => { for (let r = 1; r < 4; r++) for (let x = r % 2 * 7; x < w - 8; x += 14) { const y = top - 26 + r * 7, a = -7 + (26 - r * 7) * 0.75; if (x > a && x + 12 < w - a) { g.moveTo(x, y - 3); g.quadraticCurveTo(x + 6, y + 3, x + 12, y - 3); } } }, 1.4, '#3b243055'); }
+  else {
+    solid('#efe8d8', box(-4, top - 9, w + 8, 13, 2), 2.6, 3);
+    if (o.roof === 1) { line(24, top - 9, 24, top - 20, 3); line(56, top - 9, 56, top - 20, 3); solid('#d5e1e8', box(17, top - 43, 46, 24, 9), 2.6, 4); for (const x of [30, 50]) line(x, top - 42, x, top - 20, 1.3, '#8fa3b0'); line(w - 26, top - 9, w - 26, top - 34); for (const y of [-33, -28, -23]) line(w - 36, top + y, w - 16, top + y, 1.8); }
+    else for (const dx of [14, 34, 84]) { clump('#4db863', '#2f8a4c', 1.8, [dx + 2, top - 21, 6], [dx + 11, top - 21, 6], [dx + 6.5, top - 26, 7]); solid('#c8503c', box(dx, top - 18, 13, 10, 2), 2, 2); }
   }
-  shape('#6f4a3a', box(x + 9, -78, o.w - 18, 54, 2)); g.fillStyle = '#ffffff16'; for (let y = -74; y < -28; y += 8) g.fillRect(x + 11, y, o.w - 22, 3); shape('#4a2f2a', box(x + o.w / 2 - 18, -66, 36, 42, 2), 2);
-  const n = 7, sw = (o.w + 8) / n; for (let a = 0; a < n; a++) shape(a % 2 ? '#fff' : o.sign[1], () => { const ax = x - 4 + a * sw; g.moveTo(ax + 2, -88); g.lineTo(ax + sw, -88); g.lineTo(ax + sw, -73); g.arc(ax + sw / 2, -73, sw / 2, 0, Math.PI); g.closePath(); }, 1.6);
-  shape(o.sign[1], box(x + 8, -112, o.w - 16, 25, 4)); text(o.sign[0], x + o.w / 2, -93.5, 17, '#fff', null);
+  solid(o.wall, box(0, top, w, o.h, 1), 2.6, 7); g.fillStyle = '#ffffff4d'; for (let f = 1; f < o.floors; f++) g.fillRect(2, top + 6 + f * 46, w - 4, 3); g.fillStyle = '#3b24301c'; for (let f = 1; f < o.floors; f++) g.fillRect(2, top + 9 + f * 46, w - 4, 2.4);
+  for (let f = 0; f < o.floors; f++) {
+    const y = top + 14 + f * 46, rail = o.balcony && f === o.floors - 1;
+    [18, w - 50].forEach((x, j) => {
+      const kind = rail ? 1 : dice(i * 9 + f * 2 + j, 5, 8); solid('#fff8ea', box(x - 3, y - 3, 38, 33, 2), 2.2, 2); shape('#9fd6e8', box(x, y, 32, 27, 1), 1.8); g.fillStyle = '#ffffff8c'; g.beginPath(); poly([x + 4, y + 20], [x + 18, y + 2], [x + 23, y + 2], [x + 9, y + 20])(); g.fill();
+      if (kind === 1) for (const s of [0, 1]) shape(['#ff9fb4', '#ffe08a', '#fff'][dice(i, 3, 9)], bend(x + (s ? 31 : 1), y + 1, [x + 16, y + 1], [x + (s ? 27 : 5), y + 11, x + (s ? 31 : 1), y + 23]), 1.6);
+      line(x + 16, y, x + 16, y + 27, 1.8); if (kind === 2) for (const s of [-10.5, 34]) { solid('#4f9a86', box(x + s, y - 2, 8.5, 31, 1), 1.8, 1.5); shape(null, () => { for (let k = 4; k < 28; k += 5) { g.moveTo(x + s + 2, y + k); g.lineTo(x + s + 6.5, y + k); } }, 1.1, '#2c5f52'); }
+      if (kind === 3) { for (let k = 0; k < 4; k++) { dot(x + 4 + k * 8, y + 25, 4.4, '#3f9e58'); dot(x + 4 + k * 8, y + 22.5, 2.1, [RED, SUN, '#ff8fb8'][(k + i) % 3]); } solid('#c8503c', box(x - 2, y + 26, 36, 7, 2), 1.8, 1.5); }
+      if (kind === 4) { solid('#eef2f4', box(x + 3, y + 31, 26, 12, 2), 1.8, 1.5); shape('#c4d0d8', oval(x + 11, y + 37, 4.4), 1.3); dot(x + 11, y + 37, 1.4, INK); line(x + 20, y + 35, x + 26, y + 35, 1.2); line(x + 20, y + 38.5, x + 26, y + 38.5, 1.2); }
+    });
+    if (rail) { shape(null, () => { for (let b = 0; b <= 8; b++) { g.moveTo(10 + b * (w - 20) / 8, y + 20); g.lineTo(10 + b * (w - 20) / 8, y + 36); } }, 2); line(6, y + 20, w - 6, y + 20, 3); line(6, y + 36, w - 6, y + 36, 3); const cloth = [RED, '#fff', SUN, '#3c6ab0']; for (let c = 0; c < 3; c++) solid(cloth[(c + i) % 4], box(w / 2 - 33 + c * 24, y + 20, 15, 14, 2), 1.8, 2); }
+  }
+  shape('#5b3a34', box(9, -80, w - 18, 56, 2)); g.fillStyle = '#00000026'; g.fillRect(11, -78, w - 22, 14); // the shop, open to the street
+  for (const y of [-54, -38]) { const goods = [RED, SUN, '#5bbf7a', '#6fb7e0', '#ff9fb4', '#fff6e2']; for (let k = 0; k * 11 < w - 72; k++) { const v = dice(i * 5 + k + y, 6, 3), h = 7 + v % 3 * 2; shape(goods[v], box(15 + k * 11, y - h, 8, h, 1.5), 1.4); } line(12, y, w - 54, y, 2.6); }
+  solid('#8b5a3c', box(12, -35, w - 66, 11, 1), 2, 2); solid('#3f7a74', box(w - 48, -70, 32, 46, 2), 2.2, 3); shape('#bfe6ea', box(w - 43, -65, 22, 19, 1), 1.6); dot(w - 21, -42, 1.7, SUN);
+  const n = 7, sw = (w + 8) / n; for (let a = 0; a < n; a++) solid(a % 2 ? '#fff' : o.sign[1], () => { const ax = -4 + a * sw; g.moveTo(ax, -88); g.lineTo(ax + sw, -88); g.lineTo(ax + sw, -73); g.arc(ax + sw / 2, -73, sw / 2, 0, Math.PI); g.closePath(); }, 1.8, 2);
+  signboard(o);
 }
+function signboard(o) { solid(o.sign[1], box(8, -113, o.w - 16, 26, 5), 2.6, 3); shape(null, box(11.5, -109.5, o.w - 23, 19, 3), 1.2, '#ffffffa0'); text(o.sign[0], o.w / 2, -94, 17, '#fff', '#3b243066'); }
+function drawHouse(i, x) { g.save(); g.translate(x, 0); stamp('house' + mod(i, 16), -14, -372, 162, 352, () => house(i)); g.restore(); }
 function drawProp(i, x) { // life on the pavement
-  const kind = mod(i, 4), y = -9, t = S.t * 5 + i;
-  if (kind === 0) { shape('#7d5a44', box(x - 5, y - 66, 10, 66, 2)); shape('#3f9e58', () => { g.arc(x - 20, y - 78, 21, 0, TAU); g.closePath(); }); shape('#3f9e58', oval(x + 19, y - 80, 22, 21)); shape('#4fb56a', oval(x, y - 96, 25, 23)); gleam(x - 8, y - 107, 8, 4, -0.4); }
-  else if (kind === 1) { shape('#b0b7bd', box(x - 2, y - 92, 4, 92, 1), 1.8); shape(RED, () => { g.moveTo(x - 48, y - 76); g.quadraticCurveTo(x, y - 122, x + 48, y - 76); g.closePath(); }); shape(SUN, () => { g.moveTo(x - 16, y - 76); g.quadraticCurveTo(x, y - 122, x + 16, y - 76); g.closePath(); }, 2); shape('#d8efe9', box(x - 30, y - 40, 60, 34, 3)); shape(null, () => { g.moveTo(x - 30, y - 24); g.lineTo(x + 30, y - 24); }, 1.8); text('TRÀ ĐÁ', x, y - 11, 11, RED, null); for (const s of [-20, 20]) shape('#33343a', oval(x + s, y - 3, 5), 2); }
-  else if (kind === 2) for (const [dx, c] of [[-28, RED], [28, '#3c6ab0'], [0, SUN]]) { const h = dx ? 15 : 24, w = dx ? 9 : 15; shape(c, poly([x + dx - w, y - h], [x + dx + w, y - h], [x + dx + w + 3, y], [x + dx + w - 3, y], [x + dx + w - 6, y - h + 6], [x + dx - w + 6, y - h + 6], [x + dx - w + 3, y], [x + dx - w - 3, y])); }
-  else { g.save(); g.translate(x, y); limb(-5, -14, -6, 0, 7, '#46506b'); limb(5, -14, 6, 0, 7, '#46506b'); shape('#ff8fb8', box(-12, -42, 24, 30, 8)); limb(-10, -36, -17, -20, 6, SKIN); limb(10, -36, 20 + Math.sin(t) * 5, -56, 6, SKIN); shape(INK, oval(0, -56, 16, 15)); shape(SKIN, oval(1, -53, 13, 12.5)); face(2, -55, 0.7, S.mode === 'crash' ? 1 : 0); g.restore(); }
+  const kind = mod(i, 4), t = S.t * 5 + i; dot(x, -8, kind ? 30 : 16, '#3b243026', 4); g.save(); g.translate(x, -9);
+  if (kind === 0) { solid('#8a6248', bend(-6, 0, [-3, -30, -5, -66], [5, -66], [3, -30, 7, 0])); clump('#55bd6c', '#2f8a4c', 2.6, [-19, -76, 19], [19, -78, 20], [-9, -96, 20], [12, -97, 18]); gleam(-14, -106, 6, 3, -0.4); shape(null, () => { for (const [a, b] of [[-24, -78], [-4, -88], [16, -82], [8, -104], [-10, -70]]) { g.moveTo(a, b); g.quadraticCurveTo(a + 3, b - 4, a + 7, b - 2); } }, 1.6, '#2f8a4c'); }
+  else if (kind === 1) {
+    solid('#c3cad1', box(-2, -92, 4, 92, 1), 1.8, 1); solid(RED, bend(-48, -76, [0, -122, 48, -76], [40, -71, 32, -76], [24, -71, 16, -76], [8, -71, 0, -76], [-8, -71, -16, -76], [-24, -71, -32, -76], [-40, -71, -48, -76])); solid(SUN, bend(-16, -76, [-10, -98, 0, -99], [10, -98, 16, -76], [8, -71, 0, -76], [-8, -71, -16, -76]), 2, 2); dot(0, -99, 2.6, INK);
+    for (const [a, c] of [[-20, '#c9803c'], [-8, '#7ac79a'], [6, '#c9803c']]) { shape('#eaf7f4c0', box(a, -53, 9, 13, 2), 1.6); g.fillStyle = c; g.fillRect(a + 1.4, -48, 6.2, 7); } solid('#d7a24c', bend(18, -40, [17, -52, 22, -53], [28, -53, 27, -40]), 1.8, 1.5); solid('#d8efe9', box(-30, -40, 60, 34, 3)); text('TRÀ ĐÁ', 0, -17, 13, RED, null); for (const s of [-20, 20]) { shape('#33343a', oval(s, -3, 5), 2); dot(s, -3, 1.6, '#cfd4da'); }
+  }
+  else if (kind === 2) for (const [dx, c] of [[-30, RED], [30, '#3c6ab0'], [0, SUN]]) { const h = dx ? 15 : 25, w = dx ? 9 : 16; for (const s of [-1, 1]) solid(c, poly([dx + s * (w - 4), -h + 3], [dx + s * w, -h + 3], [dx + s * (w + 3), 0], [dx + s * (w - 2), 0]), 2, 1); solid(c, box(dx - w - 1, -h - 2, w * 2 + 2, 6, 2), 2, 1.5); if (!dx) { shape('#fff', bend(-7, -33, [-6, -27, 0, -27], [6, -27, 7, -33]), 1.8); shape(null, bend(-2, -37, [-5, -41, -2, -45]), 1.4, '#ffffffb0'); shape(null, bend(3, -37, [0, -41, 3, -45]), 1.4, '#ffffffb0'); } }
+  else { const m = S.mode === 'crash' ? 1 : 0; for (const s of [-1, 1]) { limb(s * 5, -14, s * 6, -4, 7, '#46506b'); solid('#fff', oval(s * 7, -1.5, 5.5, 3.4), 2, 1); } limb(-10, -36, -17, -21, 6, SKIN); solid('#ff8fb8', box(-12, -42, 24, 31, 8)); text('♥', 0, -21, 13, '#fff', null); limb(10, -36, 20 + Math.sin(t) * 5, -56, 6, SKIN); for (const s of [-1, 1]) solid('#4a3040', oval(s * 15, -56, 5, 7, s * 0.3), 2.2, 2); solid('#4a3040', oval(0, -57, 16, 15)); solid(SKIN, oval(0.5, -53, 13.4, 12.5)); face(0.5, -54.5, 0.76, m); }
+  g.restore();
 }
 function drawStreet(z, vw, ground) {
   const L = -vw / 2 / z - 10, R = vw / 2 / z + 10, step = 158, off = S.scroll * 0.62, far = S.scroll * 0.18, night = clamp(S.sky - 1, 0, 1);
   g.fillStyle = '#3b24301f'; for (let i = Math.floor((L + far) / 74) - 1; i * 74 - far < R; i++) { const h = 210 + dice(i, 7) * 26; g.fillRect(i * 74 - far, -24 - h, 78, h); if (dice(i, 4, 2) === 0) g.fillRect(i * 74 - far + 34, -60 - h, 5, 40); }
   const homes = f => { for (let i = Math.floor((L + off) / step) - 1; i * step - off < R; i++) f(i, i * step - off); };
   homes(drawHouse);
-  homes((i, x) => { shape('#75655c', box(x + 146, -262, 6, 240, 2), 2); shape('#5d6b73', box(x + 141, -224, 16, 22, 3), 2); g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); for (const w of [0, 5, 9, 15]) { g.moveTo(x + 149, -254 + w); g.quadraticCurveTo(x + 228, -222 + w * 2.6, x + 149 + step, -254 + w); } g.stroke(); });
+  homes((i, x) => { solid('#8a7a70', box(x + 146, -262, 6, 240, 2), 2, 2); solid('#6f808a', box(x + 141, -224, 16, 22, 3), 2, 2.5); g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); for (const w of [0, 5, 9, 15]) { g.moveTo(x + 149, -254 + w); g.quadraticCurveTo(x + 228, -222 + w * 2.6, x + 149 + step, -254 + w); } g.stroke(); });
   if (night) { // the whole street darkens, then its lights come on
     g.fillStyle = `rgba(24,22,66,${night * 0.42})`; g.fillRect(L, -6000, R - L, 6100 + ground / z); g.globalAlpha = night;
     homes((i, x) => {
       const o = houseAt(i), top = -24 - o.h; for (let f = 0; f < o.floors; f++) [18, o.w - 50].forEach((wx, j) => { if (dice(i * 9 + f * 2 + j, 3, 7)) { g.fillStyle = '#ffd86b'; g.fillRect(x + wx + 1, top + 15 + f * 46, 30, 25); } });
-      g.shadowColor = o.sign[1]; g.shadowBlur = 16; shape(o.sign[1], box(x + 8, -112, o.w - 16, 25, 4)); g.shadowBlur = 0; text(o.sign[0], x + o.w / 2, -93.5, 17, '#fff2c0', null);
-      g.fillStyle = '#ffd86b'; g.fillRect(x + o.w / 2 - 16, -64, 32, 38);
+      g.save(); g.translate(x, 0); g.shadowColor = o.sign[1]; g.shadowBlur = 16; shape(o.sign[1], box(8, -113, o.w - 16, 26, 5)); g.shadowBlur = 0; signboard(o); g.restore();
+      g.fillStyle = '#ffd86b70'; g.fillRect(x + 10, -72, o.w - 20, 47);
       const lx = x + 149; g.fillStyle = '#ffe9a030'; g.beginPath(); poly([lx + 4, -196], [lx + 14, -196], [lx + 62, -8], [lx - 44, -8])(); g.fill(); shape('#fff3b0', oval(lx + 9, -198, 7, 4), 2);
     }); g.globalAlpha = 1;
   }
@@ -340,26 +427,35 @@ function drawStreet(z, vw, ground) {
   if (S.hole) { shape('#34343f', oval(S.hole.x, 11, 31, 8)); g.fillStyle = '#ffffff22'; g.beginPath(); g.ellipse(S.hole.x, 8, 24, 3, 0, 0, TAU); g.fill(); if (!S.hole.hit) { const x = S.hole.x + 38; shape('#75655c', box(x - 2, -40, 4, 48, 1), 2); shape(SUN, () => { g.moveTo(x, -66); g.lineTo(x + 19, -34); g.lineTo(x - 19, -34); g.closePath(); }); text('!', x, -38, 21, INK, null); } }
 }
 function drawBike(mood) {
-  const y = -S.hop + (S.mode === 'play' || S.mode === 'title' ? Math.sin(S.scroll * 0.35) * 0.7 : 0), r = S.scroll / 17, night = clamp(S.sky - 1, 0, 1);
-  if (night) { const beam = g.createLinearGradient(50, 0, 250, 0); beam.addColorStop(0, `rgba(255,240,170,${night * 0.6})`); beam.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = beam; g.beginPath(); poly([54, -64], [250, -84], [250, 24], [54, -52])(); g.fill(); }
-  g.save(); g.translate(0, y); g.fillStyle = '#0003'; g.beginPath(); g.ellipse(0, 12 + S.hop, 88, 8, 0, 0, TAU); g.fill();
-  for (const x of [-52, 56]) { shape('#33343a', oval(x, -7, 19)); shape('#cfd4da', oval(x, -7, 9)); shape(null, () => { for (let i = 0; i < 3; i++) { const a = r + i * Math.PI / 3; g.moveTo(x - Math.cos(a) * 9, -7 - Math.sin(a) * 9); g.lineTo(x + Math.cos(a) * 9, -7 + Math.sin(a) * 9); } }, 1.6); }
-  limb(56, -8, 40, -66, 6, '#cfd4da'); shape('#e23b34', () => { g.moveTo(-66, -44); g.quadraticCurveTo(-30, -60, 4, -44); g.lineTo(16, -24); g.lineTo(38, -58); g.lineTo(50, -54); g.quadraticCurveTo(44, -16, 26, -10); g.lineTo(-28, -10); g.quadraticCurveTo(-38, -30, -66, -30); g.closePath(); });
-  gleam(-34, -47, 22, 2.6, 0.03); shape(null, () => { g.moveTo(-8, -14); g.quadraticCurveTo(10, -18, 20, -30); }, 1.8); shape(RED, box(-74, -43, 9, 8, 2), 2); shape('#fff', box(-83, -34, 15, 10, 1), 1.6); shape(null, () => { g.moveTo(38, -68); g.lineTo(33, -80); }, 2.4); shape('#bfe3ee', oval(32, -83, 5, 4), 2); shape('#fff3a8', oval(50, -58, 7, 8)); shape('#cfd4da', box(-78, -20, 40, 7, 3)); shape('#2f2a2c', box(-60, -56, 82, 10, 5));
-  shape('#a5673f', box(SEAT_X - 38, SEAT, 76, 8, 2)); // the plank the whole street sits on
-  if (S.mode !== 'crash' && S.mode !== 'over') { g.fillStyle = '#fff9'; for (let i = 0; i < 3; i++) { const k = (S.t * 1.8 + i / 3) % 1; g.beginPath(); g.arc(-84 - k * 40, -16 - k * 14, 4 + k * 8, 0, TAU); g.fill(); } }
+  const y = -S.hop + (S.mode === 'play' || S.mode === 'title' ? Math.sin(S.scroll * 0.35) * 0.7 : 0), r = S.scroll / 17, night = clamp(S.sky - 1, 0, 1), chrome = '#dfe5ea', red = '#e8413a';
+  if (night) { const beam = g.createLinearGradient(50, 0, 250, 0); beam.addColorStop(0, `rgba(255,240,170,${night * 0.6})`); beam.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = beam; g.beginPath(); poly([56, -66], [250, -84], [250, 24], [56, -54])(); g.fill(); }
+  g.save(); g.translate(0, y); dot(0, 12 + S.hop, 88, '#00000038', 8);
+  solid('#aab4bd', box(-84, -16, 46, 8, 4), 2.2, 2.5); shape(INK, oval(-84, -12, 1.6, 3), 0); // exhaust
+  for (const x of [-52, 56]) { solid('#3a3b44', oval(x, -7, 19), 2.6, 3); shape(chrome, oval(x, -7, 11.5), 1.8); shape(null, () => { for (let i = 0; i < 4; i++) { const a = r + i * Math.PI / 4; g.moveTo(x - Math.cos(a) * 11, -7 - Math.sin(a) * 11); g.lineTo(x + Math.cos(a) * 11, -7 + Math.sin(a) * 11); } }, 1.3, '#8d98a3'); solid(chrome, oval(x, -7, 3.8), 1.8, 1.2); }
+  limb(56, -8, 43, -60, 6, chrome); solid(red, () => { g.arc(56, -7, 26, Math.PI * 1.04, Math.PI * 1.86); g.arc(56, -7, 18.5, Math.PI * 1.86, Math.PI * 1.04, true); g.closePath(); }); // front mudguard
+  solid(red, bend(-80, -25, [-82, -53, -52, -55], [4, -55], [7, -28, 16, -23], [30, -23], [37, -44, 35, -66], [45, -68], [55, -36, 41, -11], [-24, -9], [-30, -27, -50, -28], [-68, -28, -80, -25]), 2.6, 4.5);
+  solid('#f4574d', bend(-74, -32, [-72, -50, -46, -50], [-20, -50, -19, -36], [-20, -24, -40, -29], [-60, -33, -74, -32]), 2, 3); shape(null, bend(-68, -37, [-48, -42, -26, -36]), 2.6, chrome); shape(null, bend(36, -65, [44, -62, 45, -40], [45, -20, 37, -13]), 2, chrome);
+  solid('#ff6a3c', box(-86, -46, 8, 9, 2.5), 2, 1.5); solid('#fff', box(-91, -33, 13, 11, 1.5), 1.8, 1); shape(null, () => { g.moveTo(-88, -29); g.lineTo(-81, -29); g.moveTo(-88, -26); g.lineTo(-81, -26); }, 1.2);
+  shape(null, bend(40, -72, [38, -82, 34, -90]), 2.4); solid('#c9ebf5', oval(33, -93, 6, 4.6, -0.2), 2.2, 1.5); solid(red, bend(34, -66, [34, -76, 44, -76], [54, -75, 53, -66], [44, -62, 34, -66]), 2.4, 2.5); solid('#fff6b8', oval(52, -60, 6.5, 8), 2.4, 2); dot(50.5, -63, 1.8, '#fff');
+  solid('#4a3a3e', box(-62, -58, 82, 9, 5), 2.6, 3); solid('#b97a4a', box(SEAT_X - 38, SEAT, 76, 8, 2), 2.6, 2.5); shape(null, () => { g.moveTo(SEAT_X - 30, SEAT + 4); g.lineTo(SEAT_X - 8, SEAT + 4); g.moveTo(SEAT_X + 4, SEAT + 4.4); g.lineTo(SEAT_X + 28, SEAT + 4.4); }, 1.1, '#7d4d2b'); // the plank the whole street sits on
+  if (S.mode !== 'crash' && S.mode !== 'over') for (let i = 0; i < 3; i++) { const k = (S.t * 1.8 + i / 3) % 1; g.globalAlpha = 1 - k; dot(-90 - k * 40, -14 - k * 14, 4 + k * 8, '#ffffffc0'); g.globalAlpha = 1; }
   // the driver
-  limb(16, -58, 32, -36, 10, '#46506b'); limb(32, -36, 26, -18, 10, '#46506b'); shape('#3fae6a', () => { g.moveTo(8, -56); g.quadraticCurveTo(6, -84, 20, -88); g.quadraticCurveTo(34, -84, 32, -56); g.closePath(); }); limb(22, -78, 42, -68, 7, '#3fae6a');
-  g.save(); g.translate(26, -100); g.rotate(clamp(S.lean, -1, 1) * 0.16); shape(SKIN, oval(0, 0, 15, 14)); face(4, 0, 0.75, mood); shape('#2f7fd6', () => { g.arc(0, -3, 17, Math.PI, 0); g.lineTo(22, -3); g.lineTo(22, 0); g.lineTo(-17, 0); g.closePath(); }); g.restore();
+  limb(22, -78, 41, -72, 6.5, '#2f8f55'); rope(bend(13, -56, [30, -48, 31, -36], [31, -28, 27, -25]), 10, '#4c5b86'); solid('#fff', bend(20, -23, [20, -30, 27, -29], [38, -27, 38, -22], [30, -20, 20, -23]), 2.2, 1.6);
+  solid('#46b873', bend(5, -54, [3, -82, 17, -88], [33, -88, 31, -54])); shape(null, bend(19, -86, [23, -70, 21, -55]), 1.5); solid('#fff', poly([13, -88], [27, -88], [21, -79]), 1.8, 1.2); rope(bend(15, -78, [20, -62, 40, -70]), 7, '#46b873'); solid(SKIN, oval(42, -71, 4.6, 4.2), 2.2, 1.5);
+  g.save(); g.translate(24, -101); g.rotate(clamp(S.lean, -1, 1) * 0.16); solid(SKIN, oval(0, 0, 15, 14)); face(1.8, 0.5, 0.74, mood); shape(null, bend(-12, -3, [-11, 11, 2, 14]), 2); solid(SKIN, oval(-10, 3, 3.2, 4), 2, 1.2);
+  solid('#3585e0', () => { g.moveTo(-18, -2); g.quadraticCurveTo(-19, -21, 0, -21); g.quadraticCurveTo(17, -21, 18, -4.5); g.quadraticCurveTo(0, -7.5, -18, -2); g.closePath(); }); solid('#2a68b8', bend(8, -6, [17, -8, 24, -4], [25, -1, 18, -1.6], [12, -4, 8, -3.5]), 2, 1.2); shape(null, bend(-7, -19, [-3, -12, -4, -5]), 3, '#fff'); shape(null, bend(1, -20, [5, -13, 4, -6.5]), 3, '#fff'); g.restore();
   g.restore();
 }
-function drawThing(k, x, y, a, mood, squash = 0) { g.save(); g.translate(x, y); g.rotate(a); if (squash) g.scale(1 + 0.16 * squash, 1 - 0.2 * squash); blink = mod(S.t + k.w * 1.7 + k.h, 3.4) < 0.13; k.draw(mood); g.restore(); }
+function drawThing(k, x, y, a, mood, squash = 0) {
+  g.save(); g.translate(x, y); g.rotate(a); if (squash) g.scale(1 + 0.16 * squash, 1 - 0.2 * squash); blink = mood === 0 && mod(S.t + k.w * 1.7 + k.h, 3.4) < 0.13;
+  const step = k.loop && !mood ? Math.floor(S.t / k.loop % 1 * 10) : 0; stamp([k.name, mood, blink, step].join(), -k.w / 2 - 18, -k.h - 20, k.w + 36, k.h + 26, () => k.draw(mood, step / 10 * TAU)); g.restore();
+}
 /** Everything but the scoreboard, into a view vw by vh with the road taking the bottom part. */
 function scene(vw, vh, ground, z, still) {
   const night = clamp(S.sky - 1, 0, 1), sky = g.createLinearGradient(0, 0, 0, vh - ground); sky.addColorStop(0, mix(SKY, S.sky)); sky.addColorStop(1, mix(LOW, S.sky)); g.fillStyle = sky; g.fillRect(-20, -20, vw + 40, vh + 40);
-  if (night) { g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { g.globalAlpha = night * (0.5 + 0.5 * Math.sin(S.t * 2 + i)); g.beginPath(); g.arc((i * 97) % vw, (i * 61) % (vh * 0.7), 1 + i % 2 * 0.6, 0, TAU); g.fill(); } g.globalAlpha = night; g.fillStyle = '#fff6d022'; g.beginPath(); g.arc(78, 138, 46, 0, TAU); g.fill(); g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(78, 138, 26, 0.35, 5.2); g.arc(88, 129, 21, 4.75, 0.75, true); g.fill(); g.globalAlpha = 1; }
+  if (night) { g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { g.globalAlpha = night * (0.5 + 0.5 * Math.sin(S.t * 2 + i)); g.beginPath(); g.arc((i * 97) % vw, (i * 61) % (vh * 0.7), 1 + i % 2 * 0.6, 0, TAU); g.fill(); } g.globalAlpha = night; dot(78, 138, 50, '#fff6d01c'); dot(78, 138, 39, '#fff6d026'); dot(78, 138, 27, '#fff3c4'); for (const [x, y, a] of [[70, 130, 5], [86, 143, 6.5], [73, 149, 3.4], [88, 126, 2.6]]) dot(x, y, a, '#ecd993'); g.globalAlpha = 1; }
   if (S.sky < 1.6) { const sx = vw - 72, sy = 128 + S.sky * (vh - ground - 190) / 1.1, sr = 28 + 14 * Math.min(S.sky, 1); g.fillStyle = '#fff2b040'; for (const k of [2, 1.5]) { g.beginPath(); g.arc(sx, sy, sr * k, 0, TAU); g.fill(); } g.fillStyle = S.sky > 0.5 ? '#ffd257' : '#ffe57a'; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); }
-  g.fillStyle = `rgba(255,255,255,${0.9 - night * 0.75})`; for (let i = 0; i < 4; i++) { const x = mod(i * 163 - S.scroll * 0.06, 620) - 90, y = 84 + mod(i * 71, 190); g.beginPath(); g.ellipse(x, y, 40, 12, 0, 0, TAU); g.ellipse(x - 10, y - 9, 17, 13, 0, 0, TAU); g.ellipse(x + 13, y - 13, 21, 17, 0, 0, TAU); g.fill(); }
+  g.globalAlpha = 0.95 - night * 0.72; for (let i = 0; i < 4; i++) { const x = mod(i * 163 - S.scroll * 0.06, 620) - 90, y = 84 + mod(i * 71, 190); clump('#fff', S.sky > 0.6 ? '#f3c9b4' : '#cfe6f0', 0, [x, y, 40, 12], [x - 14, y - 9, 17, 13], [x + 11, y - 14, 21, 18], [x + 28, y - 4, 14, 10]); } g.globalAlpha = 1;
   g.save(); g.translate(vw / 2, vh - ground); g.scale(z, z); drawStreet(z, vw, ground);
   const down = S.mode === 'crash' || S.mode === 'over', scared = Math.abs(S.tilt) > 0.3 ? 1 : 0, pile = layout(); drawBike(down || scared ? 1 : 0);
   for (const { s, x, y, a } of pile.out) drawThing(s.k, x, y, a, scared, s.squash);
@@ -368,9 +464,9 @@ function scene(vw, vh, ground, z, still) {
     if (!h.falling) { const on = Math.abs(h.x - pile.x) < pile.half; g.fillStyle = on ? '#ffffffd0' : '#ffffff70'; for (let y = h.y + 12; y < pile.y - 8; y += 14) { g.beginPath(); g.arc(h.x, y, 2.4, 0, TAU); g.fill(); } }
     drawThing(h.k, h.x, h.y, h.falling ? 0 : Math.cos(h.t) * 0.12, h.falling || h.age > 4.5 ? 1 : 0);
   }
-  for (const b of S.bodies) drawThing(b.k, b.x, b.y - (b.rest && Math.abs(Math.sin(b.a)) > 0.5 ? b.k.w * 0.45 : b.rest && Math.cos(b.a) < 0 ? b.k.h : 0), b.a, b.rest ? 2 : 1);
+  for (const b of S.bodies) drawThing(b.k, b.x, b.y - (b.rest ? Math.abs(Math.sin(b.a)) * b.k.w * 0.45 + Math.max(0, -Math.cos(b.a)) * b.k.h : 0), b.a, b.rest ? 2 : 1);
   if (still) { g.restore(); return; }
-  if (down) for (const b of S.bodies) if (b.rest && !b.loose && b.k.kg > 0.9) for (let i = 0; i < 2; i++) { const a = S.t * 5 + b.x + i * Math.PI; text('★', b.x + Math.cos(a) * 20, b.y - 52 + Math.sin(a) * 5, 12, SUN); }
+  if (down) for (const b of S.bodies) if (b.rest && !b.loose && b.k.kg > 0.9) for (let i = 0; i < 2; i++) { const a = S.t * 5 + b.x + i * Math.PI; text('★', b.x + Math.cos(a) * 20, b.y - b.k.h - 4 + Math.sin(a) * 5, 12, SUN); }
   for (const f of S.fx) { const k = f.t / 0.6; g.globalAlpha = 1 - k; if (f.ring) { g.strokeStyle = '#ffe45c'; g.lineWidth = 5 * (1 - k) + 1; g.beginPath(); g.ellipse(f.x, f.y, 24 + k * 62, 9 + k * 20, 0, 0, TAU); g.stroke(); } else { g.fillStyle = f.col; g.beginPath(); g.arc(f.x, f.y, f.r * (1 + k), 0, TAU); g.fill(); } g.globalAlpha = 1; }
   const b = S.bubble, at = b && pile.out.find(o => o.s === b.s); if (at) { // always the same size on screen, however tall the pile
     const left = at.x > 0; g.save(); const u = Math.min(1, b.t * 9) / z; g.translate(at.x + (left ? -1 : 1) * (at.s.k.w / 2 + 4), at.y - at.s.k.h * 0.7); g.scale(u, u);
@@ -393,7 +489,7 @@ function souvenir() {
 function hand(x, y) { shape('#fff', () => { g.moveTo(x - 4, y); g.arc(x, y, 4.5, Math.PI, 0); g.lineTo(x + 4.5, y + 13); g.quadraticCurveTo(x + 18, y + 13, x + 17, y + 24); g.quadraticCurveTo(x + 16, y + 38, x + 4, y + 38); g.quadraticCurveTo(x - 6, y + 37, x - 14, y + 22); g.quadraticCurveTo(x - 11, y + 15, x - 4.5, y + 21); g.closePath(); }); }
 const knows = store.get('xom.knows') === '1';
 function draw() {
-  g.setTransform(px, 0, 0, px, 0, 0); if (S.shake && !calm) g.translate(rand(-7, 7) * S.shake, rand(-7, 7) * S.shake);
+  g.setTransform(px, 0, 0, px, 0, 0); g.imageSmoothingQuality = 'high'; if (S.shake && !calm) g.translate(rand(-7, 7) * S.shake, rand(-7, 7) * S.shake);
   scene(W, H, ROAD, S.zoom, false); g.setTransform(px, 0, 0, px, 0, 0);
   if (S.mode !== 'play' && S.mode !== 'paused') return;
   const n = S.stack.length; g.save(); g.translate(W / 2 - 128, 46); g.scale(1 + S.pulse * 0.35, 1 + S.pulse * 0.35); text(String(n), 0, 15, 46, '#fff'); g.restore();
@@ -459,7 +555,7 @@ $('mute').onclick = () => { muted = !muted; store.set('xom.mute', muted ? '1' : 
 addEventListener('blur', () => { keys.left = keys.right = hold = false; fingers.clear(); });
 
 function fit() {
-  const w = innerWidth, h = innerHeight; H = clamp(W * h / w, 580, 900); const z = Math.min(w / W, h / H);
+  const w = innerWidth, h = innerHeight; sprites.clear(); H = clamp(W * h / w, 580, 900); const z = Math.min(w / W, h / H);
   $('stage').style.width = W * z + 'px'; $('stage').style.height = H * z + 'px';
   px = z * Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * px); cv.height = Math.round(H * px);
 }
