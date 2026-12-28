@@ -4,10 +4,10 @@
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const page = path.join(__dirname, 'index.html'), HOME = path.join(__dirname, 'am_thanh'), html = fs.readFileSync(page, 'utf8');
 const LINES = new Function('return ' + html.match(/const LINES = (\{[\s\S]*?\n\});/)[1])();
-const linesOf = k => ['say', 'eek', 'ick', 'mad', 'poo', 'hotel', 'trick', 'rip'].flatMap(kind => (LINES[k][kind] || []).map((text, i) => ({ kind, text, i })));
+const linesOf = k => ['say', 'eek', 'ick', 'mad', 'poo', 'hotel', 'trick', 'rip', 'rain'].flatMap(kind => (LINES[k][kind] || []).map((text, i) => ({ kind, text, i })));
 
 const FOLDER = { granny: 'ba_hang_xom', uncle: 'ong_chu', buffalo: 'trau', baby: 'thang_nho', pig: 'lon', hen: 'ga', cat: 'meo', fridge: 'tu_lanh', tv: 'tivi', speaker: 'loa', rice: 'bao_gao', tree: 'cay_quat', bed: 'tam_nem' };
-const KIND = { say: 'noi', eek: 'so', ick: 'dinh_phan', mad: 'gian', poo: 'i_xong', hotel: 'khach_san', trick: 'hoi_meo', rip: 'bi_cao' }; // when a line is said, as the owner reads it in the file name
+const KIND = { say: 'noi', eek: 'so', ick: 'dinh_phan', mad: 'gian', poo: 'i_xong', hotel: 'khach_san', trick: 'hoi_meo', rip: 'bi_cao', rain: 'troi_mua' }; // when a line is said, as the owner reads it in the file name
 
 // who: [name on the page, the voice to ask for, how the everyday lines are said, in turn]
 const WHO = {
@@ -24,7 +24,7 @@ const WHO = {
   tree: ['Cây quất Tết', 'A proud little kumquat tree that talks. Sweet, sing-song young female voice, festive and delicate. Natural Vietnamese accent. Studio quality.', ['[happily]', '[excited]']],
   bed: ['Tấm nệm', 'A soft mattress that talks. Very relaxed, dreamy, yawning male voice, almost falling asleep. Natural Vietnamese accent. Studio quality.', ['[sighs]', '[whispers]']],
 };
-const MOOD = { eek: '[shouts]', ick: '[angry]', mad: '[angry]', poo: '[laughs]', hotel: '', trick: '[curious]', rip: '[crying]' };
+const MOOD = { eek: '[shouts]', ick: '[angry]', mad: '[angry]', poo: '[laughs]', hotel: '', trick: '[curious]', rip: '[crying]', rain: '[shouts]' };
 // A cat has no words, so its lines are sound effects: what to ask for, by when they are heard.
 const CAT = { say: 'A cute house cat meows once, short, sweet and clear', gu: 'A happy house cat purring loudly, deep and steady', eek: 'A frightened house cat meows quickly several times', ick: 'A disgusted house cat lets out one long whining meow', mad: 'An angry house cat growls low, then lets out one loud yowling meow' };
 const askCat = l => `${/^gừ/i.test(l.text) && l.kind === 'say' ? CAT.gu : CAT[l.kind]}, close-up microphone, dry studio recording, no background noise, no music, no human voice`;
@@ -120,7 +120,7 @@ Lúc nào nói:
   noi: lúc bình thường    so: lúc sợ, sắp đổ     gian: lúc tức
   dinh_phan: bị phân trâu rơi trúng              i_xong: trâu vừa ị xong
   khach_san: cảnh thằn lằn ở khách sạn           hoi_meo: bà đáp ông chú
-  bi_cao: bao gạo bị mèo cào
+  bi_cao: bao gạo bị mèo cào                     troi_mua: ông chú nhắc trời mưa
 
 MUỐN THAY MỘT CÂU: xóa file cũ, bỏ file mới vào, đặt đúng tên file cũ.
 MUỐN THÊM CÂU MỚI: nhắn Claude câu nói và nhân vật. Câu đó sẽ hiện trong loi-thoai.html.

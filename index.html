@@ -43,6 +43,18 @@ h1{margin:0;font-size:calc(11.7*var(--u));font-weight:900;line-height:1.12;lette
 .tool:active{translate:0 3px;box-shadow:none}
 .tool svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #pause{right:calc(66px + env(safe-area-inset-right))}
+/* gas and brake */
+.pedal{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:calc(8px + env(safe-area-inset-left));display:grid;place-items:center;align-content:center;gap:4px;width:min(22cqw,124px);height:84px;padding:0;border:3px solid var(--ink);border-radius:20px;background:var(--cream);color:var(--ink);font-size:15px;font-weight:900;line-height:1;box-shadow:0 5px 0 var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#gas{left:auto;right:calc(8px + env(safe-area-inset-right))}
+@media (pointer:coarse){ /* fingers: close together on either side of the bike. Computers have the arrow keys, so there they stay out of the way in the corners */
+  .pedal{left:auto;right:calc(50% + 104*var(--z));width:min(22cqw,150px);height:92px}
+  #gas{right:auto;left:calc(50% + 104*var(--z))}
+}
+.pedal svg{width:62%;max-width:64px;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.pedal.now{background:var(--sun);animation:now .3s ease-in-out infinite alternate}
+.pedal.on{translate:0 5px;box-shadow:none;background:#ffd75f}
+#pause[hidden]~.pedal{display:none}
+@keyframes now{to{scale:1.08}}
 #sound[data-quiet=true] .wave,#sound[data-quiet=false] .off{display:none}
 dialog.panel{margin:0;color:inherit}
 dialog::backdrop{background:#0006}
@@ -68,7 +80,7 @@ dialog::backdrop{background:#0006}
   #mixer[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;width:min(88cqw,600px)}
   #mixer>:is(h2,p,form){grid-column:1/-1}#mixer h2,#mixer .credit{margin-bottom:8px}.switch+.switch{border-top:0;margin-bottom:8px}
 }
-@media (prefers-reduced-motion:reduce){#sign,.panel,#turn svg{animation:none}}
+@media (prefers-reduced-motion:reduce){#sign,.panel,#turn svg,.pedal.now{animation:none}}
 </style>
 </head>
 <body>
@@ -81,6 +93,8 @@ dialog::backdrop{background:#0006}
   </section>
   <button class="tool" id="pause" type="button" aria-label="Tạm dừng" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   <button class="tool" id="sound" type="button" aria-label="Âm thanh" aria-haspopup="dialog" data-quiet="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="pedal" id="brake" type="button"><svg viewBox="0 0 54 28" aria-hidden="true"><path d="M16 4 6 14l10 10M32 4 22 14l10 10M48 4 38 14l10 10"/></svg>Phanh</button>
+  <button class="pedal" id="gas" type="button"><svg viewBox="0 0 54 28" aria-hidden="true"><path d="M6 4l10 10L6 24M22 4l10 10-10 10M38 4l10 10-10 10"/></svg>Ga</button>
   <section class="panel" id="paused" hidden>
     <h2>Dừng xe uống trà đá</h2>
     <button class="go" id="resume" type="button">Chạy tiếp</button>
@@ -116,7 +130,7 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch { retu
 /* ---------- sound: made on the spot; only the characters' recorded lines come from a file ---------- */
 let ac, out, clips, talking;
 const off = { music: store.get('xom.mute') === '1', voice: (store.get('xom.voice') ?? store.get('xom.mute')) === '1' }; // the two switches
-const CUTS = {"granny":[[0,1.59],[1.73,1.45],[3.32,2.15],[5.61,1.65],[7.4,1.48],[9.02,1.72],[10.88,3.07],[14.09,1.78],[16.01,1.6],[17.75,1.32],[19.21,1.32],[20.67,1.71],[22.52,2.01],[24.67,1.82],[26.63,2.24],[29.01,1.85],[31,1.68],[32.82,1.27],[34.23,1.69],[36.06,1.35],[37.55,1.14],[38.83,1.61],[40.58,1.84]],"uncle":[[42.56,1.92],[44.62,1.08],[45.84,1.71],[47.69,1.42],[49.25,1.12],[50.51,1.8],[52.45,1.71],[54.3,1.27]],"buffalo":[[55.71,0.82],[56.67,1.12],[57.93,1.01],[59.08,1.33],[60.55,1.25],[61.94,1.31],[63.39,1.88],[65.41,2.33]],"baby":[[67.88,0.9],[68.92,1.82],[70.88,1.63],[72.65,1.09],[73.88,1.73],[75.75,1.78],[77.67,1.09],[78.9,1.67]],"pig":[[80.71,1.19],[82.04,0.73],[82.91,2.29],[85.34,0.92],[86.4,1.67],[88.21,1.28]],"hen":[[89.63,0.66],[90.43,1.35],[91.92,1.1],[93.16,0.92],[94.22,1.64],[96,1.46]],"cat":[[97.6,1.26],[99,2.26],[101.4,2.227],[103.767,1.89],[105.797,0.81],[106.747,1.7]],"fridge":[[108.587,1.38],[110.107,1.47],[111.717,1.05],[112.907,1.26],[114.307,1.43],[115.877,1.19]],"tv":[[117.207,1.22],[118.567,1.43],[120.137,1.12],[121.397,1.39],[122.927,1.41],[124.477,1.15]],"speaker":[[125.767,1.16],[127.067,1.69],[128.897,1.11],[130.147,1.56],[131.847,1.3],[133.287,1.09]],"rice":[[134.517,2.02],[136.677,2.5],[139.317,1.78],[141.237,1.13],[142.507,1.18],[143.827,1.68],[145.647,3],[148.787,2.89]],"tree":[[151.817,1.21],[153.167,1.11],[154.417,1.34],[155.897,1.51],[157.547,1.77],[159.457,1.18]],"bed":[[160.777,2.16],[163.077,2.01],[165.227,1.83],[167.197,0.74],[168.077,1.35],[169.567,1.1]]}; // where each recorded line sits in voice.mp3, as [start, length], or null while it is missing; written by voices.cjs
+const CUTS = {"granny":[[0,1.59],[1.73,1.45],[3.32,2.15],[5.61,1.65],[7.4,1.48],[9.02,1.72],[10.88,3.07],[14.09,1.78],[16.01,1.6],[17.75,1.32],[19.21,1.32],[20.67,1.71],[22.52,2.01],[24.67,1.82],[26.63,2.24],[29.01,1.85],[31,1.68],[32.82,1.27],[34.23,1.69],[36.06,1.35],[37.55,1.14],[38.83,1.61],[40.58,1.84]],"uncle":[[42.56,1.92],[44.62,1.08],[45.84,1.71],[47.69,1.42],[49.25,1.12],[50.51,1.8],[52.45,1.71],[54.3,1.27],null],"buffalo":[[55.71,0.82],[56.67,1.12],[57.93,1.01],[59.08,1.33],[60.55,1.25],[61.94,1.31],[63.39,1.88],[65.41,2.33]],"baby":[[67.88,0.9],[68.92,1.82],[70.88,1.63],[72.65,1.09],[73.88,1.73],[75.75,1.78],[77.67,1.09],[78.9,1.67]],"pig":[[80.71,1.19],[82.04,0.73],[82.91,2.29],[85.34,0.92],[86.4,1.67],[88.21,1.28]],"hen":[[89.63,0.66],[90.43,1.35],[91.92,1.1],[93.16,0.92],[94.22,1.64],[96,1.46]],"cat":[[97.6,1.26],[99,2.26],[101.4,2.227],[103.767,1.89],[105.797,0.81],[106.747,1.7]],"fridge":[[108.587,1.38],[110.107,1.47],[111.717,1.05],[112.907,1.26],[114.307,1.43],[115.877,1.19]],"tv":[[117.207,1.22],[118.567,1.43],[120.137,1.12],[121.397,1.39],[122.927,1.41],[124.477,1.15]],"speaker":[[125.767,1.16],[127.067,1.69],[128.897,1.11],[130.147,1.56],[131.847,1.3],[133.287,1.09]],"rice":[[134.517,2.02],[136.677,2.5],[139.317,1.78],[141.237,1.13],[142.507,1.18],[143.827,1.68],[145.647,3],[148.787,2.89]],"tree":[[151.817,1.21],[153.167,1.11],[154.417,1.34],[155.897,1.51],[157.547,1.77],[159.457,1.18]],"bed":[[160.777,2.16],[163.077,2.01],[165.227,1.83],[167.197,0.74],[168.077,1.35],[169.567,1.1]]}; // where each recorded line sits in voice.mp3, as [start, length], or null while it is missing; written by voices.cjs
 function unlock() {
   try {
     if (!ac) {
@@ -146,6 +160,12 @@ const SFX = {
   land: n => { tone(200, 90, 0.12, 0.3, 'sine'); tone(300 + n * 18, 360 + n * 18, 0.08, 0.06); },
   good: n => { tone(660 + n * 20, 670 + n * 20, 0.08, 0.08); tone(990 + n * 20, 1000 + n * 20, 0.15, 0.08, 'square', 0.07); },
   miss: () => tone(420, 110, 0.4, 0.12, 'triangle'),
+  rev: () => { noise(0.07, 1100, 0.8); tone(150, 50, 0.09, 0.2, 'sine'); tone(75, 200, 0.3, 0.06, 'sawtooth', 0.03); }, // the exhaust goes bang, then the engine
+  skid: () => { noise(0.16, 3400, 0.22); tone(1250, 900, 0.14, 0.018, 'sawtooth'); },
+  wind: () => { noise(2.6, 380, 0.7); noise(1.6, 800, 0.2, 0.4); },
+  rain: () => noise(0.4, 5200, 0.09),
+  thunder: () => { noise(0.3, 700, 1); noise(1.8, 120, 3, 0.08); },
+  moon: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.5, 0.07, 'triangle', i * 0.11)),
   bump: () => { noise(0.12, 300, 1.2); tone(120, 60, 0.12, 0.3, 'sine'); },
   horn: () => { tone(440, 435, 0.12, 0.09, 'sawtooth'); tone(440, 435, 0.22, 0.09, 'sawtooth', 0.17); },
   poop: () => { tone(170, 60, 0.26, 0.3, 'sawtooth', 0, 'voice'); tone(80, 140, 0.12, 0.22, 'sawtooth', 0.27, 'voice'); },
@@ -378,13 +398,13 @@ const THINGS = {
   bed: { w: 90, h: 24, kg: 0.8, draw(m) {
     solid('#86cdf0', box(-44, -23.5, 88, 22.5, 9), 2.6, 4); g.fillStyle = '#ffffff85'; for (const x of [-35, -24, 18, 29]) g.fillRect(x, -21.8, 6, 19); for (const y of [-19.5, -4.6]) shape(null, bend(-41, y, [-13, y]), 1.3, '#3f8fbf'), shape(null, bend(13, y, [41, y]), 1.3, '#3f8fbf'); face(0, -16, 0.74, m); if (m === 2) plaster(-28, -12, 0.85); } },
 };
-// voice: pitch and seconds a word, for the babble. say: any time; eek: frightened; ick: hit by what the buffalo dropped; mad: angry; poo: the buffalo itself; hotel: the little scene in front of the gecko; trick: granny's answer to the uncle's first line; rip: the sack after the cat; film: what is on the television, in the pig's voice.
+// voice: pitch and seconds a word, for the babble. say: any time; eek: frightened; ick: hit by what the buffalo dropped; mad: angry; poo: the buffalo itself; hotel: the little scene in front of the gecko; trick: granny's answer to the uncle's first line; rip: the sack after the cat; rain: the uncle when it starts to rain; film: what is on the television, in the pig's voice.
 // The first line of the television, the fridge, the speaker and the uncle sets something off: see ACTS.
 // voices.cjs reads this table, and voice.mp3 follows its order: run it after changing a line. Only that line has to be recorded again.
 const LINES = {
   granny: { voice: [235, 0.13], say: ['Từ từ thôi con ơi!', 'Nhích vô chút cho bà ngồi!', 'Ra chợ hả? Cho bà đi ké!', 'Con nhà ai mà khéo thế?', 'Bao giờ cưới vợ hả con?', 'Nhà cô Tư mới mua xe kìa!', 'Hồi xưa bà chở được cả con voi!', 'Cá hôm nay đắt lắm con ạ!', 'Bà kể cho mà nghe nè!', 'Lương tháng bao nhiêu rồi?', 'Ăn cơm chưa con?', 'Ngồi xe này ê cả lưng!', 'Chuyện này bà chưa kể ai đâu nhé!', 'Ủa, sao chưa tới chợ nữa?', 'Đi chậm thôi, bà còn kể!'], eek: ['Ối giời ơi, cái lưng bà!', 'Từ từ, bà yếu tim!'], ick: ['Trâu nhà ai mà mất nết!', 'Ối giời, cái nón mới của bà!'], mad: ['Ngồi lên đầu bà hả con?', 'Bà giận rồi đó nha!'], hotel: ['Thằn lằn bám kính đấy cháu!'], trick: ['Mẹo gì thế, kể bà nghe!'] },
   baby: { voice: [430, 0.14], say: ['Hé lô!', 'Cao quá!', 'Vui ghê!', 'Đi nhanh nữa đi!'], eek: ['Á á á, mẹ ơi!'], ick: ['Eo ơi, thúi quá!'], mad: ['Con dỗi rồi nha!'], hotel: ['Bà ơi, kia là gì thế?'] },
-  uncle: { voice: [105, 0.15], say: ['Tao có mẹo đấy!', 'Tính tiền sau nha!', 'Còn chỗ mà, lên đi!', 'Xe êm phết!', 'Làm ly trà đá không?'], eek: ['Ối ối, giữ chắc tay lái!'], ick: ['Trời đất, trúng đầu tui rồi!'], mad: ['Đè bẹp tao bây giờ!'] },
+  uncle: { voice: [105, 0.15], say: ['Tao có mẹo đấy!', 'Tính tiền sau nha!', 'Còn chỗ mà, lên đi!', 'Xe êm phết!', 'Làm ly trà đá không?'], eek: ['Ối ối, giữ chắc tay lái!'], ick: ['Trời đất, trúng đầu tui rồi!'], mad: ['Đè bẹp tao bây giờ!'], rain: ['Trời mưa rồi, chú ý trơn trượt!'] },
   hen: { voice: [560, 0.09], say: ['Cục tác!', 'Ò ó o!', 'Cục ta cục tác!'], eek: ['Quác quác quác!'], ick: ['Quác! Dơ hết lông rồi!'], mad: ['Quác! Mổ cho bây giờ!'] },
   pig: { voice: [165, 0.17], say: ['Ụt ịt!', 'Éc éc!', 'Ụt ịt, đói quá!'], eek: ['Éc éc éc!'], ick: ['Éc! Thúi hơn chuồng tui!'], mad: ['Ụt! Né ra coi!'] },
   buffalo: { voice: [75, 0.3], say: ['Nghé ọ!', 'Trâu cũng đi!', 'Ùm bò!'], eek: ['Nghé ọ ọ ọ!'], ick: ['Ơ, của ai đây?'], mad: ['Bảo thằng nào tuổi 17?'], poo: ['Nhẹ cả bụng!', 'Lỡ thôi, thông cảm!'] },
@@ -396,19 +416,20 @@ const LINES = {
   cat: { voice: [500, 0.18], say: ['Meo!', 'Gừ gừ gừ gừ...', 'Meo meo!'], eek: ['Méo méo méo!'], ick: ['Méééééo!'], mad: ['Gừ gừ! Méééo!'] },
   bed: { voice: [150, 0.24], say: ['Nệm êm nè!', 'Rộng rãi rồi!', 'Nằm xíu không?'], eek: ['Bẹp tui mất!'], ick: ['Thôi, giặt nệm rồi!'], mad: ['Nhảy vừa thôi nha!'] },
 };
-for (const k in THINGS) Object.assign(THINGS[k], LINES[k], { name: k, lines: ['say', 'eek', 'ick', 'mad', 'poo', 'hotel', 'trick', 'rip', 'film'].flatMap(c => LINES[k][c] || []) });
+for (const k in THINGS) Object.assign(THINGS[k], LINES[k], { name: k, lines: ['say', 'eek', 'ick', 'mad', 'poo', 'hotel', 'trick', 'rip', 'rain', 'film'].flatMap(c => LINES[k][c] || []) });
 const NAMES = Object.keys(THINGS);
 const RANKS = [[0, 'Xe chưa kịp nổ máy'], [4, 'Chở được cả nhà'], [8, 'Tài xế có tiếng'], [13, 'Nhà xe Cả Xóm'], [19, 'Xe tải cũng chào thua'], [26, 'Huyền thoại quốc lộ']];
 
 /* ---------- rules ---------- */
 const S = {};
-function reset(mode) { Object.assign(S, { mode, t: 0, stack: [], tilt: 0, spin: 0, lean: 0, hang: null, wait: 0.5, com: 0, scroll: 0, zoom: 1, hop: 0, hole: null, holeAt: 7, bodies: [], pops: [], shake: 0, combo: 0, sky: 0, last: '', photo: '', fx: [], bubble: null, chat: 3, plop: null, poo: 2.5, butt: null, rage: rand(22, 32), skit: null, asked: false, lying: 0, pan: 0, lift: 0, song: null, claw: null, turn: 5, acted: '', pulse: 0, best: +store.get('xom.best') || 0, leaned: 0 }); if (mode === 'title') S.stack = ['bed', 'uncle', 'fridge', 'granny', 'pig', 'baby', 'hen'].map((k, i) => ({ k: THINGS[k], dx: [0, 3, -4, 3, 2, -5, 2][i], squash: 0 })); }
+function reset(mode) { Object.assign(S, { mode, t: 0, stack: [], tilt: 0, spin: 0, gas: 0, speed: 1, pedal: 0, rev: 0, nose: 0, rise: 0, hang: null, wait: 0.5, com: 0, scroll: 0, zoom: 1, hop: 0, hole: null, holeAt: 7, bodies: [], pops: [], shake: 0, combo: 0, sky: 0, last: '', photo: '', fx: [], bubble: null, chat: 3, plop: null, poo: 2.5, butt: null, rage: rand(22, 32), skit: null, asked: false, lying: 0, pan: 0, lift: 0, song: null, claw: null, turn: 5, acted: '', pulse: 0, best: +store.get('xom.best') || 0, drove: 0, gust: 0, blast: -2, side: pick([-1, 1]), moon: false, rain: false, wet: 0, shower: rand(14, 22), drip: 0, warned: false }); if (mode === 'title') S.stack = ['bed', 'uncle', 'fridge', 'granny', 'pig', 'baby', 'hen'].map((k, i) => ({ k: THINGS[k], dx: [0, 3, -4, 3, 2, -5, 2][i], squash: 0 })); }
 const pop = (t, x, y, col = '#fff', size = 24, life = 1) => S.pops.push({ text: t, x, y, col, size, t: 0, life });
-/** Where every load sits, bottom up. The pile bends like a noodle: the higher, the more it leans. */
+const REAR = [-52, 12]; // where the back wheel meets the road: a wheelie turns about this point
+/** Where every load sits, bottom up. The first one is planted on the seat; from there the pile bends like a noodle, the higher the more. */
 function layout() {
-  const out = [], n = S.stack.length; let x = SEAT_X, y = SEAT - S.hop;
+  const out = [], n = S.stack.length, c = Math.cos(S.nose), q = Math.sin(S.nose), sx = SEAT_X - REAR[0], sy = SEAT - REAR[1]; let x = REAR[0] + sx * c + sy * q, y = REAR[1] - sx * q + sy * c - S.hop;
   S.stack.forEach((s, i) => {
-    const a = S.tilt * (0.45 + 0.75 * (i + 1) / n);
+    const up = n > 1 ? (i / (n - 1)) ** 0.6 : 0, a = S.tilt * (0.1 + 1.1 * up) - S.nose * (1 - up) + S.gust * up * 0.12;
     x += Math.cos(a) * s.dx + Math.sin(a) * (s.gap || 0); y += Math.sin(a) * s.dx - Math.cos(a) * (s.gap || 0);
     out.push({ s, x, y, a }); x += Math.sin(a) * s.k.h; y -= Math.cos(a) * s.k.h;
   });
@@ -439,7 +460,7 @@ function butt(s) {
   const [v] = S.stack.splice(at, 1), next = S.stack[at], half = (S.stack[at - 1]?.k.w ?? 76) / 2;
   if (next) { next.dx = clamp(next.dx + v.dx, -half, half); next.gap = v.k.h; next.fall = 0; }
   shed(v, o.x, o.y, o.a, { vx: 240, vy: -330, va: 7, loose: true }); balance();
-  s.squash = 1; S.spin += 0.08; S.shake = 0.35; SFX.bump(); pop('HÚC!', o.x, o.y - v.k.h, '#ff8a7a', 36); puff(o.x, o.y, 6, '#ffffffc0'); talk(v.k, pick(v.k.eek));
+  s.squash = 1; S.spin += 0.2; S.shake = 0.35; SFX.bump(); pop('HÚC!', o.x, o.y - v.k.h, '#ff8a7a', 36); puff(o.x, o.y, 6, '#ffffffc0'); talk(v.k, pick(v.k.eek));
 }
 const balance = () => { let x = 0, sum = 0, kg = 0; for (const e of S.stack) { x += e.dx; sum += x * e.k.kg; kg += e.k.kg; } S.com = sum / kg; };
 const spot = (o, x, y) => [o.x + Math.cos(o.a) * x - Math.sin(o.a) * y, o.y + Math.sin(o.a) * x + Math.cos(o.a) * y]; // a point on somebody in the pile, in world terms
@@ -456,6 +477,7 @@ const puff = (x, y, n, col) => { for (let i = 0; i < n; i++) S.fx.push({ x, y, v
 const HOTEL = 10, CAST = ['baby', 'granny'], toGecko = () => mod(HOTEL * 158 + 65 - S.scroll * 0.62, 32 * 158); // how far off the hotel is, on the laps when the gecko is out
 function nextThing() {
   let name; do name = pick(NAMES); while (name === S.last);
+  if (S.rain && !S.warned && !rides('uncle')) name = 'uncle'; // somebody has to say it
   if (toGecko() < 93 * 11) name = CAST.find(c => !S.stack.some(s => s.k.name === c)) || name; // both have to be aboard by the time the hotel comes
   if (S.stack[S.stack.length - 1]?.k.name === 'cat' && Math.random() < 0.6) name = 'rice'; // that pair is worth seeing
   S.last = name;
@@ -466,22 +488,44 @@ function drop() { if (S.mode === 'play' && S.hang && !S.hang.falling) { S.hang.f
 function land(top) {
   const h = S.hang, dx = (h.x - top.x) / Math.max(0.5, Math.cos(top.a)); S.hang = null; S.wait = 0.35;
   if (Math.abs(dx) > top.half + 7) { // nothing under its middle
-    S.combo = 0; SFX.miss(); pop('RỚT!', h.x, top.y - 30, '#ff8a7a', 30); S.spin += Math.sign(dx) * 0.12;
+    S.combo = 0; SFX.miss(); pop('RỚT!', h.x, top.y - 30, '#ff8a7a', 30); S.spin += Math.sign(dx) * 0.3;
     shed(h, h.x, h.y, 0, { vx: Math.sign(dx) * rand(70, 130) - 60, vy: h.vy * 0.5, va: Math.sign(dx) * 4, loose: true }); return;
   }
   const good = Math.abs(dx) < 7; const s = { k: h.k, dx: good ? dx * 0.3 : dx, squash: 1 }; S.stack.push(s); S.pulse = 1;
   balance();
   if (good) { S.combo++; S.spin *= 0.35; S.tilt *= 0.75; SFX.good(S.combo); pop(S.combo > 1 ? 'CHUẨN! x' + S.combo : 'CHUẨN!', h.x, top.y - h.k.h - 34, '#ffe45c', 30); S.fx.push({ x: h.x, y: top.y, ring: true, t: 0 }); }
-  else { S.combo = 0; S.spin += dx * 0.009 * h.k.kg; SFX.land(S.stack.length); puff(h.x, top.y, 6, '#ffffffc0'); }
+  else { S.combo = 0; S.spin += dx * 0.0225 * h.k.kg; SFX.land(S.stack.length); puff(h.x, top.y, 6, '#ffffffc0'); }
   const under = S.stack[S.stack.length - 2]; if (!good && under && Math.random() < 0.5 && (under.k.name !== 'buffalo' || S.rage < 8)) anger(under); else if (S.stack.length < 3 || Math.random() < 0.55) chat(s);
   if (S.best && S.stack.length === S.best + 1) pop('KỶ LỤC MỚI!', 0, top.y - h.k.h - 80, '#ff8a7a', 32, 1.6);
   if (S.stack.length % 5 === 0) { SFX.horn(); pop(S.stack.length + ' MÓN!', (low() ? -250 : 100) / S.zoom, -165 / S.zoom - S.lift, SUN, 34, 1.4); }
 }
 function topple() {
+  const reared = S.gas > 0.5 && S.tilt < 0; // thrown off the back by too much gas: the bike goes right up
   S.hang = null; S.photo = souvenir(); // the last upright moment
   for (const { s, x, y, a } of layout().out) shed(s, x, y, a, { vx: clamp(S.spin * -y * 0.25, -110, 110) + Math.sign(S.tilt) * 30 + rand(-25, 25), vy: rand(-40, 40), va: Math.sign(S.tilt) * rand(0.6, 2.6) }); // over like a tree, the top going furthest
   S.bodies.sort((a, b) => a.floor - b.floor); // the nearest is drawn last
-  S.count = S.stack.length; S.high = -layout().y - 64; S.bubble = S.plop = S.butt = S.skit = S.song = S.claw = null; const k = pick(S.stack).k; talk(k, pick(k.eek)); S.stack = []; S.mode = 'crash'; S.t = 0; S.shake = 1; SFX.crash(); pop('ĐỔ RỒI!', 0, -230 / S.zoom, '#ff6a55', 48, 1.6); puff(0, 0, 22, '#e9dcc8d0');
+  S.count = S.stack.length; S.high = -layout().y - 64; S.bubble = S.plop = S.butt = S.skit = S.song = S.claw = null; const k = pick(S.stack).k; talk(k, pick(k.eek)); S.stack = []; S.mode = 'crash'; S.t = 0; S.shake = 1; SFX.crash(); if (reared) S.rise = 2.3; pop(reared ? 'BỐC ĐẦU RỒI!' : 'ĐỔ RỒI!', 0, -230 / S.zoom, '#ff6a55', 48, 1.6); puff(0, 0, 22, '#e9dcc8d0');
+}
+const POWER = 4.5, RAMP = 10; // how hard gas and brake push the pile, and how fast they come on. The pile hardly drifts once a pedal is let go, or on-off pedals would be too much for beginners
+/** Too much gas for too long and the front wheel comes up, tipping everything backwards; let go and it drops. */
+function wheelie(n, dt) {
+  const was = S.nose; S.rev += (Math.max(0, S.gas) - S.rev) * Math.min(1, dt * 3); S.rise += (S.rev - 0.8) * 40 * dt; S.nose = Math.min(n ? 1 : 0.5, S.nose + S.rise * dt);
+  if (S.nose <= 0) { if (was > 0.01 && S.rise < -0.5) { S.hop = 5; SFX.bump(); puff(56, 8, 5, '#d8cdbdc0'); } S.nose = S.rise = 0; } else if (S.nose >= 0.5 && !n) S.rise = 0;
+  S.tilt -= (S.nose - was) * 0.8;
+  if (was <= 0.1 && S.nose > 0.1) { pop('BỐC ĐẦU!', 40, -150 / S.zoom - S.lift, '#ff8a7a', 34); if (n) { const s = pick(S.stack); speak(s, pick(s.k.eek)); } }
+}
+const WIND = 0.8, GUST = 3.2, MOON = [235, -930]; // MOON: the top of it, about seventeen passengers up
+/** Sun and showers by turns; rain makes the road slippery. High up the wind comes in single gusts, from one side and then the other, and higher still there is the moon. */
+function weather(n, dt) {
+  if ((S.shower -= dt) <= 0) { S.rain = !S.rain && S.sky < 1.6; S.shower = S.rain ? rand(13, 18) : rand(22, 34); if (S.rain) { S.warned = false; SFX.thunder(); } }
+  S.wet = clamp(S.wet + (S.rain ? dt : -dt) * 0.7, 0, 1); if (S.wet > 0.2 && (S.drip -= dt) <= 0) { S.drip = 0.2; SFX.rain(); }
+  if (S.rain && S.wet > 0.4 && !S.warned && !S.skit && !S.butt && !S.claw && rides('uncle')) { S.warned = true; S.bubble = null; S.skit = [...LINES.uncle.rain]; }
+  if (n > 8 || S.blast > 0) { // blast: below 0 it is calm, above that a gust swells and dies down again
+    const calm = S.blast <= 0; S.blast += dt; if (calm && S.blast > 0) { SFX.wind(); pop('GIÓ TO QUÁ!', 0, layout().y - 60, '#d6f1ff', 32, 1.6); }
+    if (S.blast > GUST) { S.blast = -rand(4, 7); S.side = -S.side; }
+  }
+  S.gust = S.blast > 0 ? S.side * Math.sin(S.blast / GUST * Math.PI) ** 2 * clamp((n - 5) / 13, 0, 1) : 0; S.spin += S.gust * WIND * dt;
+  if (!S.moon && layout().y < MOON[1] + 60) { S.moon = true; if (S.rain) S.shower = 0; /* above the clouds */ SFX.moon(); pop('LÊN TỚI CUNG TRĂNG!', 0, layout().y - 90, '#fff3c4', 30, 2.4); }
 }
 function step(dt) {
   if (S.mode === 'paused') return;
@@ -491,7 +535,7 @@ function step(dt) {
   for (const p of S.pops) p.t += dt; S.pops = S.pops.filter(p => p.t < p.life); S.shake = Math.max(0, S.shake - dt * 2);
   for (const b of S.bodies) {
     if (b.rest) { // slides to a stop and settles on its nearest side
-      b.x += b.vx * dt; b.vx *= Math.exp(-6 * dt); b.a += (lie(b) - b.a) * Math.min(1, dt * 9); b.y = b.floor - tall(b); if (b.loose && S.mode === 'play') b.x -= 150 * dt; continue;
+      b.x += b.vx * dt; b.vx *= Math.exp(-6 * dt); b.a += (lie(b) - b.a) * Math.min(1, dt * 9); b.y = b.floor - tall(b); if (b.loose && S.mode === 'play') b.x -= 150 * S.speed * dt; continue;
     }
     b.vy += 1100 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
     const on = b.vy > 0 && b.hits < 3 && S.bodies.find(o => o.rest && o.y > b.y && Math.abs(o.x - b.x) < (o.k.w + b.k.w) * 0.3 && b.y + tall(b) > o.y - tall(o) * 0.7);
@@ -502,25 +546,26 @@ function step(dt) {
   S.t += dt;
   if (S.mode === 'crash') { // the camera follows the fall, keeps the bike in the picture, and gives you a moment to look at them
     const xs = S.bodies.filter(b => !b.loose).map(b => b.x), lo = Math.min(-70, ...xs), hi = Math.max(70, ...xs), z = clamp(W / (hi - lo + 110), 0.55, 1), far = W / 2 / z - 70, ease = Math.min(1, dt * 2.5);
-    S.zoom += (z - S.zoom) * ease; S.pan += (clamp((lo + hi) / 2, -far, far) - S.pan) * ease; S.lift -= S.lift * Math.min(1, dt * 4); S.lying = S.bodies.every(b => b.rest) ? S.lying + dt : 0; if (S.lying > 1.1 || S.t > 5) finish(); return; }
+    S.zoom += (z - S.zoom) * ease; S.pan += (clamp((lo + hi) / 2, -far, far) - S.pan) * ease; S.lift -= S.lift * Math.min(1, dt * 4); S.gas -= S.gas * Math.min(1, dt * 3); S.rise -= 5 * dt; S.nose = Math.max(0, S.nose + S.rise * dt); S.lying = S.bodies.every(b => b.rest) ? S.lying + dt : 0; if (S.lying > 1.1 || S.t > 5) finish(); return; }
   if (S.mode !== 'play' && S.mode !== 'title') return;
-  S.scroll += 150 * dt; S.hop = Math.max(0, S.hop - dt * 60);
+  const road = 150 * S.speed * dt; S.scroll += road; S.hop = Math.max(0, S.hop - dt * 60);
   if (S.mode === 'title') { S.tilt = Math.sin(S.t * 1.7) * 0.07; const wide = W > H; S.zoom = Math.min(1, (H - ROAD - (wide ? 40 : Math.max(H * 0.09, 64) + (upright.matches ? 232 : 130))) / -layout().y); S.pan = wide ? -W * 0.2 / S.zoom : 0; return; } // the sign hangs above the pile, or beside it
-  S.leaned = Math.min(1, S.leaned + (Math.abs(S.lean) > 0.25 ? dt : 0));
-
-  if (keys.left !== keys.right) S.lean = clamp(S.lean + (keys.right ? 1 : -1) * 4.5 * dt, -1, 1); else if (!hold) S.lean = tilt.live ? S.lean + (clamp(tilt.now / WHEEL, -1, 1) - S.lean) * Math.min(1, dt * 16) : S.lean * Math.exp(-dt * 2.5);
+  const pedal = keys.right - keys.left, n = S.stack.length; S.drove += pedal ? dt : 0;
+  if (pedal !== S.pedal) { S.pedal = pedal; if (pedal) SFX[pedal > 0 ? 'rev' : 'skid'](); }
+  S.gas += clamp(pedal - S.gas, -RAMP * dt, RAMP * dt); const bite = S.gas < 0 ? S.gas * (1 - 0.45 * S.wet) : S.gas; // brakes grip badly in the wet
+  S.speed += (1 + bite * 0.8 - S.speed) * Math.min(1, dt * 3);
+  wheelie(n, dt); weather(n, dt); if (bite < -0.4 && Math.random() < dt * 16) puff(-60, 12, 1, S.wet > 0.5 ? '#cfe8ffc0' : '#e9e2d8a0');
   for (const s of S.stack) {
     s.squash = Math.max(0, s.squash - dt * 4); s.mad = Math.max(0, (s.mad || 0) - dt); s.show = Math.max(0, (s.show || 0) - dt);
     if (s.gap) { s.fall += 1500 * dt; if ((s.gap -= s.fall * dt) <= 0) { s.gap = 0; s.squash = 1; SFX.land(S.stack.length); } }
   }
   if (S.butt && (S.butt.t -= dt) <= 0) butt(S.butt.s);
-  // an upside-down pendulum: the taller it is, the faster it runs away
-  const n = S.stack.length, pull = n ? 0.9 + 0.24 * n : 0;
-  S.spin += (pull * (S.tilt + S.com / 105) + S.lean * (n ? 2.7 : 0) - S.spin * 0.9) * dt; S.tilt += S.spin * dt;
+  // an upside-down pendulum on wheels: the taller it is, the faster it runs away. Speeding up throws it back, braking throws it forward. One passenger just sits there
+  S.spin += ((n < 2 ? -6 * S.tilt : (1.5 + 0.3 * n) * (S.tilt + S.com / 105)) - bite * POWER - S.spin * 5) * dt; S.tilt += S.spin * dt;
   if (!n) S.tilt = S.spin = 0;
 
   if (!S.hole && S.t > S.holeAt) S.hole = { x: (W / 2 + 130) / S.zoom };
-  if (S.hole) { S.hole.x -= 150 * dt; if (!S.hole.hit && S.hole.x < 46) { S.hole.hit = true; S.hop = 11; S.shake = 0.4; SFX.bump(); S.spin += pick([-1, 1]) * rand(0.18, 0.26 + Math.min(0.45, n * 0.03)); puff(50, 6, 8, '#d8cdbdc0'); if (n) { const s = pick(S.stack); speak(s, pick(s.k.eek)); } } if (S.hole.x < -(W / 2 + 120) / S.zoom) { S.hole = null; S.holeAt = S.t + rand(5, 9); } }
+  if (S.hole) { S.hole.x -= road; if (!S.hole.hit && S.hole.x < 46) { S.hole.hit = true; S.hop = 11; S.shake = 0.4; SFX.bump(); S.spin += pick([-1, 1]) * rand(0.45, 0.65 + Math.min(1.1, n * 0.075)); puff(50, 6, 8, '#d8cdbdc0'); if (n) { const s = pick(S.stack); speak(s, pick(s.k.eek)); } } if (S.hole.x < -(W / 2 + 120) / S.zoom) { S.hole = null; S.holeAt = S.t + rand(5, 9); } }
 
   const top = layout(), aboard = name => top.out.filter(o => o.s.k.name === name);
   const quiet = !S.bubble && !S.butt && !S.skit && !S.claw; S.turn -= dt;
@@ -539,7 +584,7 @@ function step(dt) {
   if (cows.length && !S.plop && !S.butt && (S.poo -= dt) <= 0) { S.poo = rand(5, 9); plop(pick(cows), top.out); }
   if (S.plop) {
     const p = S.plop, o = top.out.find(o => o.s === p.on), [x, y] = o ? spot(o, ...crown(o.s.k)) : [p.x, 14];
-    if (p.rest) { p.x -= 150 * dt; if (p.x < -(W / 2 + 60) / S.zoom) S.plop = null; }
+    if (p.rest) { p.x -= road; if (p.x < -(W / 2 + 60) / S.zoom) S.plop = null; }
     else {
       p.vy += 900 * dt; p.y += p.vy * dt; p.x += (x - p.x) * Math.min(1, dt * 9);
       if (p.y >= y) { SFX.splat(); puff(p.x, y, 5, '#8f5f38b0'); if (o) { S.plop = null; o.s.poo = true; o.s.mad = 2.6; o.s.squash = 0.6; speak(o.s, pick(o.s.k.ick)); } else { p.y = y; p.rest = true; speak(p.cow, pick(p.cow.k.poo)); } }
@@ -549,16 +594,17 @@ function step(dt) {
   if (S.hang) {
     const h = S.hang;
     if (!h.falling) { h.t += dt * swing(); h.age += dt; h.x = top.x + Math.sin(h.t) * 100; h.y = top.y - 125; if (h.age > 6) { pop('Nhảy đây!', h.x, h.y - 40, '#fff', 22); drop(); } }
-    else { h.vy += 1500 * dt; h.y += h.vy * dt; if (h.y >= top.y) land(top); }
+    else { h.x += top.x - h.at; h.vy += 1500 * dt; h.y += h.vy * dt; if (h.y >= top.y) land(top); } // goes along with the swaying top, so a hit or a miss is down to the aim
+    h.at = top.x;
   }
   S.sky += (clamp((n - 4) / 8, 0, 2) - S.sky) * Math.min(1, dt); // dusk by 12 aboard, night by 20
-  const room = H - ROAD - 95, tallest = -top.y + 215, ease = Math.min(1, dt * 3); S.zoom += (clamp(room / tallest, low() ? 0.6 : 0, 1) - S.zoom) * ease; S.lift += ((low() ? Math.max(0, tallest - room / S.zoom) : 0) - S.lift) * ease;
+  const room = H - ROAD - (low() ? 25 : 95), tallest = -top.y + 215, ease = Math.min(1, dt * 3); S.zoom += (clamp(room / tallest, low() ? 0.48 : 0, 1) - S.zoom) * ease; S.lift += ((low() ? Math.max(0, tallest - room / S.zoom) : 0) - S.lift) * ease; S.pan += (-S.gas * 22 / S.zoom - S.pan) * ease; // the bike gets ahead of the camera, or falls behind
   if (Math.abs(S.tilt) > 0.62) topple();
 }
-function begin() { unlock(); reset('play'); tilt.zero = null; SFX.horn(); $('start').hidden = $('over').hidden = $('paused').hidden = true; $('pause').hidden = false; }
+function begin() { unlock(); reset('play'); keys.left = keys.right = false; SFX.horn(); $('start').hidden = $('over').hidden = $('paused').hidden = true; $('pause').hidden = false; }
 function pause(on) {
   if (S.mode !== (on ? 'play' : 'paused')) return;
-  S.mode = on ? 'paused' : 'play'; tilt.zero = null; $('paused').hidden = !on; $('pause').hidden = on; if (on) $('resume').focus({ preventScroll: true });
+  S.mode = on ? 'paused' : 'play'; keys.left = keys.right = false; $('paused').hidden = !on; $('pause').hidden = on; if (on) $('resume').focus({ preventScroll: true });
 }
 const metres = y => (y / 45).toFixed(1).replace('.', ',') + ' m';
 function finish() {
@@ -566,7 +612,7 @@ function finish() {
   $('final').textContent = S.count; $('high').textContent = metres(S.high); $('best').textContent = Math.max(S.best, S.count);
   $('rank').textContent = RANKS.filter(r => S.count >= r[0]).pop()[1]; $('news').hidden = !fresh;
   $('photo').hidden = $('save').hidden = !S.photo; if (S.photo) $('photo').src = $('save').href = S.photo;
-  store.set('xom.knows', S.count > 3 || knows ? '1' : '0'); $('pause').hidden = true; $('over').hidden = false; $('again').focus({ preventScroll: true });
+  store.set('xom.pedals', S.count > 3 || knows ? '1' : '0'); $('pause').hidden = true; $('over').hidden = false; $('again').focus({ preventScroll: true });
 }
 
 /* ---------- drawing the scene ---------- */
@@ -649,21 +695,25 @@ function drawStreet(z, vw, ground) {
 }
 function drawBike(mood) {
   const y = -S.hop + (S.mode === 'play' || S.mode === 'title' ? Math.sin(S.scroll * 0.35) * 0.7 : 0), r = S.scroll / 17, night = clamp(S.sky - 1, 0, 1), chrome = '#dfe5ea', red = '#e8413a';
+  g.save(); dot(0, 12, 88, '#00000038', 8); g.translate(REAR[0], REAR[1] + y); g.rotate(-S.nose); g.translate(-REAR[0], -REAR[1]);
   if (night) { const beam = g.createLinearGradient(50, 0, 250, 0); beam.addColorStop(0, `rgba(255,240,170,${night * 0.6})`); beam.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = beam; g.beginPath(); poly([56, -66], [250, -84], [250, 24], [56, -54])(); g.fill(); }
-  g.save(); g.translate(0, y); dot(0, 12 + S.hop, 88, '#00000038', 8);
   solid('#aab4bd', box(-84, -16, 46, 8, 4), 2.2, 2.5); shape(INK, oval(-84, -12, 1.6, 3), 0); // exhaust
+  if (S.gas > 0.05) { // spitting fire, the longer on the gas the further
+    const f = S.gas * (0.75 + S.rev * 0.9), q = Math.sin(S.t * 47) * 0.16 + Math.sin(S.t * 71) * 0.1; dot(-100 - f * 14, -12, 26 * f, '#ffb03038');
+    for (const [len, wide, col, line] of [[52, 10, '#ff6a1f', 2.2], [35, 6.5, SUN, 0], [18, 3.6, '#fffbe0', 0]]) { const l = len * f * (1 + q), w = wide * Math.min(1, 0.5 + f * 0.5), tip = Math.sin(S.t * 33) * 4 * f; shape(col, bend(-85, -12 - w * 0.4, [-90 - l * 0.2, -12 - w * 1.5, -85 - l, -13 + tip], [-90 - l * 0.2, -12 + w * 1.5, -85, -12 + w * 0.4]), line); }
+  }
   for (const x of [-52, 56]) { solid('#3a3b44', oval(x, -7, 19), 2.6, 3); shape(chrome, oval(x, -7, 11.5), 1.8); shape(null, () => { for (let i = 0; i < 4; i++) { const a = r + i * Math.PI / 4; g.moveTo(x - Math.cos(a) * 11, -7 - Math.sin(a) * 11); g.lineTo(x + Math.cos(a) * 11, -7 + Math.sin(a) * 11); } }, 1.3, '#8d98a3'); solid(chrome, oval(x, -7, 3.8), 1.8, 1.2); }
   limb(56, -8, 43, -60, 6, chrome); solid(red, () => { g.arc(56, -7, 26, Math.PI * 1.04, Math.PI * 1.86); g.arc(56, -7, 18.5, Math.PI * 1.86, Math.PI * 1.04, true); g.closePath(); }); // front mudguard
   solid(red, bend(-80, -25, [-82, -53, -52, -55], [4, -55], [7, -28, 16, -23], [30, -23], [37, -44, 35, -66], [45, -68], [55, -36, 41, -11], [-24, -9], [-30, -27, -50, -28], [-68, -28, -80, -25]), 2.6, 4.5);
   solid('#f4574d', bend(-74, -32, [-72, -50, -46, -50], [-20, -50, -19, -36], [-20, -24, -40, -29], [-60, -33, -74, -32]), 2, 3); shape(null, bend(-68, -37, [-48, -42, -26, -36]), 2.6, chrome); shape(null, bend(36, -65, [44, -62, 45, -40], [45, -20, 37, -13]), 2, chrome);
-  solid('#ff6a3c', box(-86, -46, 8, 9, 2.5), 2, 1.5); solid('#fff', box(-91, -33, 13, 11, 1.5), 1.8, 1); shape(null, () => { g.moveTo(-88, -29); g.lineTo(-81, -29); g.moveTo(-88, -26); g.lineTo(-81, -26); }, 1.2);
+  solid('#ff6a3c', box(-86, -46, 8, 9, 2.5), 2, 1.5); if (S.gas < -0.1) { dot(-82, -41, 20, '#ff302040'); dot(-82, -41, 11, '#ff5040a0'); } solid('#fff', box(-91, -33, 13, 11, 1.5), 1.8, 1); shape(null, () => { g.moveTo(-88, -29); g.lineTo(-81, -29); g.moveTo(-88, -26); g.lineTo(-81, -26); }, 1.2);
   shape(null, bend(40, -72, [38, -82, 34, -90]), 2.4); solid('#c9ebf5', oval(33, -93, 6, 4.6, -0.2), 2.2, 1.5); solid(red, bend(34, -66, [34, -76, 44, -76], [54, -75, 53, -66], [44, -62, 34, -66]), 2.4, 2.5); solid('#fff6b8', oval(52, -60, 6.5, 8), 2.4, 2); dot(50.5, -63, 1.8, '#fff');
   solid('#4a3a3e', box(-62, -58, 82, 9, 5), 2.6, 3); solid('#b97a4a', box(SEAT_X - 38, SEAT, 76, 8, 2), 2.6, 2.5); shape(null, () => { g.moveTo(SEAT_X - 30, SEAT + 4); g.lineTo(SEAT_X - 8, SEAT + 4); g.moveTo(SEAT_X + 4, SEAT + 4.4); g.lineTo(SEAT_X + 28, SEAT + 4.4); }, 1.1, '#7d4d2b'); // the plank the whole street sits on
-  if (S.mode !== 'crash' && S.mode !== 'over') for (let i = 0; i < 3; i++) { const k = (S.t * 1.8 + i / 3) % 1; g.globalAlpha = 1 - k; dot(-90 - k * 40, -14 - k * 14, 4 + k * 8, '#ffffffc0'); g.globalAlpha = 1; }
+  if (S.mode !== 'crash' && S.mode !== 'over') for (let i = 0; i < 3; i++) { const k = (S.t * 1.8 + i / 3) % 1, big = 1 + Math.max(0, S.gas) * 0.9; g.globalAlpha = 1 - k; dot(-90 - k * 40 * big, -14 - k * 14, (4 + k * 8) * big, '#ffffffc0'); g.globalAlpha = 1; }
   // the driver
   limb(22, -78, 41, -72, 6.5, '#2f8f55'); rope(bend(13, -56, [30, -48, 31, -36], [31, -28, 27, -25]), 10, '#4c5b86'); solid('#fff', bend(20, -23, [20, -30, 27, -29], [38, -27, 38, -22], [30, -20, 20, -23]), 2.2, 1.6);
   solid('#46b873', bend(5, -54, [3, -82, 17, -88], [33, -88, 31, -54])); shape(null, bend(19, -86, [23, -70, 21, -55]), 1.5); solid('#fff', poly([13, -88], [27, -88], [21, -79]), 1.8, 1.2); rope(bend(15, -78, [20, -62, 40, -70]), 7, '#46b873'); solid(SKIN, oval(42, -71, 4.6, 4.2), 2.2, 1.5);
-  g.save(); g.translate(24, -101); g.rotate(clamp(S.lean, -1, 1) * 0.16); solid(SKIN, oval(0, 0, 15, 14)); face(1.8, 0.5, 0.74, mood); shape(null, bend(-12, -3, [-11, 11, 2, 14]), 2); solid(SKIN, oval(-10, 3, 3.2, 4), 2, 1.2);
+  g.save(); g.translate(24, -101); g.rotate(-S.gas * 0.16); solid(SKIN, oval(0, 0, 15, 14)); face(1.8, 0.5, 0.74, mood); shape(null, bend(-12, -3, [-11, 11, 2, 14]), 2); solid(SKIN, oval(-10, 3, 3.2, 4), 2, 1.2);
   solid('#3585e0', () => { g.moveTo(-18, -2); g.quadraticCurveTo(-19, -21, 0, -21); g.quadraticCurveTo(17, -21, 18, -4.5); g.quadraticCurveTo(0, -7.5, -18, -2); g.closePath(); }); solid('#2a68b8', bend(8, -6, [17, -8, 24, -4], [25, -1, 18, -1.6], [12, -4, 8, -3.5]), 2, 1.2); shape(null, bend(-7, -19, [-3, -12, -4, -5]), 3, '#fff'); shape(null, bend(1, -20, [5, -13, 4, -6.5]), 3, '#fff'); g.restore();
   g.restore();
 }
@@ -684,13 +734,44 @@ function drawThing(k, x, y, a, mood, squash = 0, poo, does = 0, cold = false) {
   if (mood === 3) for (const s of [-1, 1]) { const p = mod(S.t * 2.2 + s / 4, 1); g.globalAlpha = 1 - p; shape('#fff', oval(s * (k.w * 0.32 + p * 14), -k.h * 0.92 - p * 15, 3 + p * 5), 1.6); g.globalAlpha = 1; } // letting off steam
   g.restore();
 }
+/** The banyan tree with Uncle Cuội under it, Hằng the moon lady and her rabbit. (0, 0) is the top of the moon. */
+function moon() {
+  stamp('moon', -170, -170, 340, 470, () => {
+    for (const [a, c] of [[164, '#fff6d01c'], [149, '#fff6d02c']]) dot(0, 130, a, c); solid('#fff0b8', oval(0, 130, 130), 3, 9); for (const [x, y, a] of [[-52, 112, 20], [34, 150, 27], [-22, 196, 15], [74, 92, 13], [6, 76, 9], [-86, 160, 11], [66, 212, 12]]) { dot(x, y, a, '#e8d28c'); dot(x + 1.5, y + 2.5, a * 0.82, '#f3e0a2'); }
+    solid('#8a6248', bend(-84, 26, [-70, -12, -76, -54], [-58, -58], [-56, -14, -38, 12], [-60, 10, -84, 26])); for (const x of [-92, -46, -38]) shape(null, bend(x, -62, [x + 3, -34, x - 1, -14]), 2.4, '#7a5640'); clump('#6fc48a', '#3f9763', 2.6, [-104, -74, 27], [-36, -72, 26], [-88, -104, 30], [-54, -106, 30], [-70, -76, 32]);
+  });
+  const t = S.t * 4;
+  place(-28, 7, 1.4, () => { // Cuội, sitting against the roots
+    limb(-5, -8, -14, -2, 8, '#6b4a34'); limb(5, -8, 17, -3, 8, '#6b4a34'); for (const x of [-18, 21]) solid(SKIN, oval(x, -2, 5, 3.4), 2, 1); limb(-10, -26, -18, -12, 6.5, SKIN); solid('#b07a4c', box(-13, -34, 26, 29, 9)); shape(null, bend(0, -33, [0, -8]), 1.6); limb(11, -27, 21 + Math.sin(t) * 5, -45, 6.5, SKIN);
+    solid(SKIN, oval(0, -46, 15, 14)); face(0, -47, 0.8, 0); solid('#33262b', bend(-15.5, -48, [-16, -64, 0, -64], [16, -64, 15.5, -48], [0, -60, -15.5, -48]), 2.2, 2); shape(null, bend(-14.8, -51, [0, -61, 14.8, -51]), 4, RED); solid('#33262b', oval(0, -65, 4.6, 5.4), 2, 1.5);
+  });
+  place(50, 12 + Math.sin(S.t * 1.8) * 3, 1.42, () => { // Hằng
+    const q = Math.sin(S.t * 2.2) * 6; rope(bend(-30, -14 + q, [-38, -52, -10, -40], [16, -30, 34, -56 - q], [40, -66, 32, -78 + q]), 4.5, '#8fd8ff'); solid('#2f2436', bend(-15, -66, [-24, -40, -17, -24], [17, -24], [24, -40, 15, -66]), 2.4, 3);
+    solid('#ffb3d1', bend(-9, -46, [-25, -14, -23, 0], [0, 7, 23, 0], [25, -14, 9, -46])); shape('#fff', bend(-7, -46, [0, -34], [7, -46]), 1.8); solid(SUN, box(-10.5, -33, 21, 5, 2.5), 1.8, 1); limb(-10, -40, -19, -26, 6.5, '#ffd3e4'); limb(10, -40, 21, -54 - Math.sin(t + 1) * 5, 6.5, '#ffd3e4');
+    solid(SKIN, oval(0, -60, 14, 13.4)); face(0, -60.5, 0.76, 0); solid('#2f2436', bend(-15, -58, [-17, -77, 0, -77], [17, -77, 15, -58], [11, -69, 0, -70], [-11, -69, -15, -58]), 2.2, 2); for (const k of [-1, 1]) shape(null, oval(k * 6.5, -82, 5, 6.5, k * 0.3), 4.6, '#2f2436'); solid(SUN, poly([-7, -74], [-7, -81], [-2.5, -77.5], [0, -84], [2.5, -77.5], [7, -81], [7, -74]), 1.8, 1);
+  });
+  place(104, 50 - Math.abs(Math.sin(S.t * 3)) * 7, 1.1, () => { for (const x of [-5, 5]) { solid('#fff', oval(x, -35, 3.8, 11, x * 0.03), 2, 1.5); dot(x, -34, 1.6, '#ffb3c6', 6); } solid('#fff', oval(0, -9, 12, 10), 2.2, 2); solid('#fff', oval(0, -20, 11, 9.5), 2.2, 2); face(0, -21, 0.58, 0); }); // the jade rabbit
+}
+/** Wind made visible around the top of the pile. */
+function breeze(pile, wide) {
+  const force = Math.abs(S.gust), way = Math.sign(S.gust); if (force < 0.08) return;
+  for (let i = 0; i < 9; i++) { const p = mod(S.t * (0.55 + i % 3 * 0.12) + i * 0.37, 1), x = way * (p - 0.5) * wide * 1.1, y = pile.y - 130 + (i * 83) % 460, l = way * (70 + i % 3 * 26); g.globalAlpha = Math.sin(p * Math.PI) * Math.min(1, force * 1.6) * 0.85; shape(null, () => { g.moveTo(x - l, y); g.quadraticCurveTo(x - l * 0.4, y - 13, x, y); if (i % 3 === 0) g.bezierCurveTo(x + l * 0.4, y + 9, x + l * 0.4, y - 25, x + l * 0.12, y - 17); else g.quadraticCurveTo(x + l * 0.3, y + 7, x + l * 0.55, y); }, 3.4, '#eefaff'); }
+  g.globalAlpha = 1;
+}
+/** Rain over everything, drawn in screen units. */
+function shower(vw, vh, ground) {
+  g.globalAlpha = S.wet; g.strokeStyle = '#dcefffb0'; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath();
+  for (let i = 0; i < 80 * vw / 400; i++) { const v = 760 + i % 5 * 90, y = mod(i * 137.3 + S.t * v, vh + 40) - 20, x = mod(i * 61.7 - y * 0.18, vw); g.moveTo(x, y); g.lineTo(x - 3.4, y + 17); } g.stroke();
+  g.lineWidth = 1.5; for (let i = 0; i < 14 * vw / 400; i++) { const p = mod(S.t * 2.1 + i * 0.37, 1), x = mod(i * 173 - S.scroll * 0.7, vw + 40) - 20; g.globalAlpha = S.wet * (1 - p) * 0.8; g.beginPath(); g.ellipse(x, vh - ground + 12 + (i * 37) % (ground - 18), 3 + p * 9, 1.2 + p * 3, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+}
 /** Everything but the scoreboard, into a view vw by vh with the road taking the bottom part. */
 function scene(vw, vh, ground, z, still) {
   const night = clamp(S.sky - 1, 0, 1), sky = g.createLinearGradient(0, 0, 0, vh - ground); sky.addColorStop(0, mix(SKY, S.sky)); sky.addColorStop(1, mix(LOW, S.sky)); g.fillStyle = sky; g.fillRect(-20, -20, vw + 40, vh + 40);
-  if (night) { g.fillStyle = '#fff'; for (let i = 0; i < 46 * vw / 400; i++) { g.globalAlpha = night * (0.5 + 0.5 * Math.sin(S.t * 2 + i)); g.beginPath(); g.arc((i * 97) % vw, (i * 61) % (vh * 0.7), 1 + i % 2 * 0.6, 0, TAU); g.fill(); } g.globalAlpha = night; dot(78, 138, 50, '#fff6d01c'); dot(78, 138, 39, '#fff6d026'); dot(78, 138, 27, '#fff3c4'); for (const [x, y, a] of [[70, 130, 5], [86, 143, 6.5], [73, 149, 3.4], [88, 126, 2.6]]) dot(x, y, a, '#ecd993'); g.globalAlpha = 1; }
-  if (S.sky < 1.6) { const sx = vw - 72, sy = 128 + S.sky * (vh - ground - 190) / 1.1, sr = 28 + 14 * Math.min(S.sky, 1); g.fillStyle = '#fff2b040'; for (const k of [2, 1.5]) { g.beginPath(); g.arc(sx, sy, sr * k, 0, TAU); g.fill(); } g.fillStyle = S.sky > 0.5 ? '#ffd257' : '#ffe57a'; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); }
-  g.globalAlpha = 0.95 - night * 0.72; const span = Math.max(620, vw + 220); for (let i = 0; i < span / 163; i++) { const x = mod(i * 163 - S.scroll * 0.06, span) - 90, y = 84 + mod(i * 71, 190); clump('#fff', S.sky > 0.6 ? '#f3c9b4' : '#cfe6f0', 0, [x, y, 40, 12], [x - 14, y - 9, 17, 13], [x + 11, y - 14, 21, 18], [x + 28, y - 4, 14, 10]); } g.globalAlpha = 1;
-  g.save(); g.translate(vw / 2, vh - ground); g.scale(z, z); g.translate(-S.pan, still ? 0 : S.lift); drawStreet(z, vw, ground);
+  if (night) { g.fillStyle = '#fff'; for (let i = 0; i < 46 * vw / 400; i++) { g.globalAlpha = night * (0.5 + 0.5 * Math.sin(S.t * 2 + i)); g.beginPath(); g.arc((i * 97) % vw, (i * 61) % (vh * 0.7), 1 + i % 2 * 0.6, 0, TAU); g.fill(); } g.globalAlpha = 1; }
+  if (S.sky < 1.6 && S.wet < 1) { g.globalAlpha = 1 - S.wet; const sx = vw - 72, sy = 128 + S.sky * (vh - ground - 190) / 1.1, sr = 28 + 14 * Math.min(S.sky, 1); g.fillStyle = '#fff2b040'; for (const k of [2, 1.5]) { g.beginPath(); g.arc(sx, sy, sr * k, 0, TAU); g.fill(); } g.fillStyle = S.sky > 0.5 ? '#ffd257' : '#ffe57a'; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); }
+  if (S.wet) { g.fillStyle = `rgba(92,108,132,${S.wet * 0.55})`; g.fillRect(-20, -20, vw + 40, vh + 40); }
+  g.globalAlpha = 0.95 - night * 0.72; const span = Math.max(620, vw + 220); for (let i = 0; i < span / 163; i++) { const x = mod(i * 163 - S.scroll * 0.06, span) - 90, y = 84 + mod(i * 71, 190); clump(S.wet > 0.5 ? '#c3ccd8' : '#fff', S.wet > 0.5 ? '#93a0b2' : S.sky > 0.6 ? '#f3c9b4' : '#cfe6f0', 0, [x, y, 40, 12], [x - 14, y - 9, 17, 13], [x + 11, y - 14, 21, 18], [x + 28, y - 4, 14, 10]); } g.globalAlpha = 1;
+  g.save(); g.translate(vw / 2, vh - ground); g.scale(z, z); g.translate(-S.pan, still ? 0 : S.lift); drawStreet(z, vw, ground); if (S.sky > 0.9 && S.mode !== 'title') { g.globalAlpha = clamp((S.sky - 0.9) * 3, 0, 1); g.save(); g.translate(MOON[0], MOON[1]); moon(); g.restore(); g.globalAlpha = 1; }
   const down = S.mode === 'crash' || S.mode === 'over', scared = Math.abs(S.tilt) > 0.3 ? 1 : 0, pile = layout(); drawBike(down || scared ? 1 : 0);
   pile.out.forEach(({ s, x, y, a }, i) => {
     if (S.claw?.cat === s && !still) return; // it is out, see below
@@ -712,18 +793,19 @@ function scene(vw, vh, ground, z, still) {
   for (const b of S.bodies) drawThing(b.k, b.x - Math.sin(b.a) * b.k.h / 2, b.y + Math.cos(b.a) * b.k.h / 2, b.a, b.rest ? 2 : 1, 0, b.poo, +!!b.torn);
   for (const b of S.bodies) if (b.torn && b.rest) { const y = b.floor + 1; solid('#fffdf2', bend(b.x - 40, y, [b.x - 30, y - 15, b.x - 16, y - 14], [b.x - 2, y - 14, b.x + 6, y], [b.x - 16, y + 5, b.x - 40, y]), 2, 2.5); for (let i = 0; i < 12; i++) shape('#fffdf2', oval(b.x - 46 + (i * 17) % 60, y - 1 + (i * 5) % 7, 1.4, 2.4, i), 0.9); } // what is left of the sack
   if (still) { g.restore(); return; }
+  if (S.mode === 'play' || S.mode === 'paused') breeze(pile, vw / z);
   if (S.plop) place(S.plop.x, S.plop.y, 1, dung);
   if (down) for (const b of S.bodies) if (b.rest && !b.loose && b.k.kg > 0.9) for (let i = 0; i < 2; i++) { const a = S.t * 5 + b.x + i * Math.PI; text('★', b.x + Math.cos(a) * 20, b.y - tall(b) - 6 + Math.sin(a) * 5, 12, SUN); }
   for (const f of S.fx) { const k = f.t / 0.6; g.globalAlpha = 1 - k; if (f.note) text(f.note, f.x, f.y, 24, f.col); else if (f.slash) shape(null, bend(f.x + 15, f.y - 17, [f.x + 6, f.y + 2, f.x - 14, f.y + 15]), 5, '#fff'); else if (f.ring) { g.strokeStyle = '#ffe45c'; g.lineWidth = 5 * (1 - k) + 1; g.beginPath(); g.ellipse(f.x, f.y, 24 + k * 62, 9 + k * 20, 0, 0, TAU); g.stroke(); } else { g.fillStyle = f.col; g.beginPath(); g.arc(f.x, f.y, f.r * (1 + k), 0, TAU); g.fill(); } g.globalAlpha = 1; }
   const b = S.bubble, at = b && pile.out.find(o => o.s === b.s); if (at) { // always the same size on screen, however tall the pile
     const foot = (ground - 14) / z - S.lift, gone = at.y - at.s.k.h * 0.7 > foot, left = gone || at.x > 0; g.save(); const u = Math.min(1, b.t * 9) / z;
-    if (gone) { const k = at.s.k; g.translate(-220 / z, foot - 26 / z); place(30 / z, 34 / z, 52 / Math.max(k.w, k.h) / z, () => drawThing(k, 0, 0, 0, at.s.mad ? 3 : scared, 0, at.s.poo, busy(at.s))); } // sits below the picture: show who is talking
+    if (gone) { const k = at.s.k; g.translate(-220 / z, foot - 136 / z); place(30 / z, 34 / z, 52 / Math.max(k.w, k.h) / z, () => drawThing(k, 0, 0, 0, at.s.mad ? 3 : scared, 0, at.s.poo, busy(at.s))); } // sits below the picture: show who is talking
     else g.translate(at.x + (left ? -1 : 1) * (at.s.k.w / 2 + 4), at.y - at.s.k.h * 0.7); g.scale(u, u);
     g.font = '800 16px system-ui,"Segoe UI",sans-serif'; const rows = b.text.match(/.{1,17}(\s|$)/g), w = Math.max(...rows.map(r => g.measureText(r.trim()).width)) + 22, x0 = left ? -w - 10 : 10;
     shape('#fff', () => { g.roundRect(x0, -10 - rows.length * 20, w, 12 + rows.length * 20, 11); }, 2.4); g.fillStyle = '#fff'; g.beginPath(); poly(left ? [-13, -14] : [13, -14], [0, -3], left ? [-13, -4] : [13, -4])(); g.fill(); shape(null, () => { g.moveTo(left ? -10 : 10, -15); g.lineTo(0, -3); g.lineTo(left ? -10 : 10, -4); }, 2.4); g.fillStyle = INK; g.textAlign = 'center'; rows.forEach((r, i) => g.fillText(r.trim(), x0 + w / 2, -8 - (rows.length - 1 - i) * 20)); g.restore();
   }
   for (const p of S.pops) { const k = p.t / p.life; g.save(); g.globalAlpha = clamp((1 - k) * 3, 0, 1); g.translate(p.x + S.pan, p.y - (down ? S.lift : 0) - k * 24 / z); const q = (calm ? 1 : 1 + 0.5 * Math.max(0, 1 - p.t * 8)) / z; g.scale(q, q); text(p.text, 0, 0, p.size, p.col); g.restore(); }
-  g.restore();
+  g.restore(); if (S.wet) shower(vw, vh, ground);
 }
 /** A framed 4:5 print with the pile filling it, ready to send around. */
 function souvenir() {
@@ -738,65 +820,39 @@ function souvenir() {
 function hand(x, y) { shape('#fff', () => { g.moveTo(x - 4, y); g.arc(x, y, 4.5, Math.PI, 0); g.lineTo(x + 4.5, y + 13); g.quadraticCurveTo(x + 18, y + 13, x + 17, y + 24); g.quadraticCurveTo(x + 16, y + 38, x + 4, y + 38); g.quadraticCurveTo(x - 6, y + 37, x - 14, y + 22); g.quadraticCurveTo(x - 11, y + 15, x - 4.5, y + 21); g.closePath(); }); }
 /** With the camera up at the top of the pile, the whole of it in small, and a warning of the pothole nobody can see coming. */
 function overview() {
-  const top = layout(), k = Math.min(0.2, 262 / (-top.y + 60)), x = W - edge - 48, y = H - 32; g.save(); g.globalAlpha = clamp((S.lift - 40) / 60, 0, 1); shape('#fff6e2c8', box(x - 48, 74, 96, H - 92, 14), 3); g.beginPath(); g.roundRect(x - 47, 75, 94, H - 94, 13); g.clip();
+  const top = layout(), k = Math.min(0.2, (H - 262) / (-top.y + 60)), x = W - edge - 48, y = H - 146; g.save(); g.globalAlpha = clamp((S.lift - 40) / 60, 0, 1); shape('#fff6e2c8', box(x - 48, 74, 96, H - 206, 14), 3); g.beginPath(); g.roundRect(x - 47, 75, 94, H - 208, 13); g.clip();
   g.fillStyle = '#686b76'; g.fillRect(x - 48, y, 96, 40); g.translate(x, y); g.scale(k, k); drawBike(0); for (const o of top.out) drawThing(o.s.k, o.x, o.y, o.a, 0, 0, o.s.poo, busy(o.s)); g.restore();
-  if (S.hole && !S.hole.hit && Math.sin(S.t * 14) > -0.4) { const cx = W / 2 + 190, cy = H - 14; shape(SUN, () => { g.moveTo(cx, cy - 36); g.lineTo(cx + 21, cy); g.lineTo(cx - 21, cy); g.closePath(); }); text('!', cx, cy - 4, 23, INK, null); }
+  if (S.hole && !S.hole.hit && Math.sin(S.t * 14) > -0.4) { const cx = W / 2 + 150, cy = H - 132; shape(SUN, () => { g.moveTo(cx, cy - 36); g.lineTo(cx + 21, cy); g.lineTo(cx - 21, cy); g.closePath(); }); text('!', cx, cy - 4, 23, INK, null); }
 }
-const knows = store.get('xom.knows') === '1';
+const knows = store.get('xom.pedals') === '1';
 function draw() {
   g.setTransform(px, 0, 0, px, 0, 0); g.imageSmoothingQuality = 'high'; if (S.shake && !calm) g.translate(rand(-7, 7) * S.shake, rand(-7, 7) * S.shake);
   scene(W, H, ROAD, S.zoom, false); g.setTransform(px, 0, 0, px, 0, 0);
+  const going = S.mode === 'play' && S.stack.length > 1 && Math.abs(S.tilt) > 0.28 ? Math.sign(S.tilt) : 0;
+  for (const [id, on, way] of [['brake', keys.left, -1], ['gas', keys.right, 1]]) { $(id).classList.toggle('on', on); $(id).classList.toggle('now', going === way); } // the one to press lights up
   if (S.mode !== 'play' && S.mode !== 'paused') return;
   const n = S.stack.length; g.save(); const side = W > H ? 112 : 72; g.translate(side, 46); g.scale(1 + S.pulse * 0.35, 1 + S.pulse * 0.35); text(String(n), 0, 15, 46, '#fff'); g.restore();
   if (S.best) text('Kỷ lục ' + S.best, W > H ? 112 : 72, 82, 14, SUN);
-  if (n) { // which way it is going, how close to the end, and where to pull
+  if (n > 1) { // which way it is going, and how close to the end
     const k = clamp(S.tilt / 0.62, -1, 1), y = H - 30, bad = Math.abs(k) > 0.45; shape(CREAM, box(W / 2 - 96, y - 8, 192, 16, 8)); g.fillStyle = '#ff5a4a'; for (const s of [0, 1]) { g.beginPath(); g.roundRect(W / 2 + (s ? 58 : -94), y - 6, 36, 12, s ? [0, 6, 6, 0] : [6, 0, 0, 6]); g.fill(); } g.fillStyle = '#6fcf8e'; g.fillRect(W / 2 - 26, y - 6, 52, 12); shape(null, box(W / 2 - 96, y - 8, 192, 16, 8));
     shape(bad ? RED : '#fff', oval(W / 2 + k * 86, y, 12), 3); face(W / 2 + k * 86, y - 2, 0.6, bad ? 1 : 0);
-    if (bad) { const s = -Math.sign(k), q = Math.sin(S.t * 14) * 4; for (const o of [0, 13]) shape(SUN, () => { const x = W / 2 + s * (120 + o + q); g.moveTo(x, y - 10); g.lineTo(x + s * 11, y); g.lineTo(x, y + 10); g.closePath(); }); }
   }
   if (S.lift > 40) overview();
   const tx = W > H ? W * 0.77 : W / 2, ty = W > H ? 150 : 142; // beside the pile when there is room
   if (!knows && S.hang && !n && !S.hang.falling) { text('Chạm để thả!', tx, ty + 36, 30, '#fff'); hand(tx, ty + 58 + Math.abs(Math.sin(S.t * 5)) * 10); }
-  else if (!knows && n >= 1 && n < 6 && S.leaned < 0.5) { text(tilt.live ? 'Nghiêng máy để giữ thăng bằng' : 'Kéo trái phải để giữ thăng bằng', tx, ty, 22, '#fff');
-    if (tilt.live) { g.save(); g.translate(tx, ty + 52); g.rotate(Math.sin(S.t * 3) * WHEEL * Math.PI / 180 + (W > H ? Math.PI / 2 : 0)); shape(INK, box(-19, -33, 38, 66, 8)); shape('#a9dbe8', box(-14, -26, 28, 50, 3), 0); g.restore(); } else hand(tx + Math.sin(S.t * 3) * 62, ty + 18); }
+  else if (!knows && n >= 1 && n < 7 && S.drove < 1.5) text('Ngả bên nào, bấm bên đó!', tx, ty, 25, '#fff');
 }
 
-/* ---------- tilt: on a phone, leaning the phone is the steering ---------- */
+/* ---------- controls: gas and brake keep the balance, a tap anywhere else drops ---------- */
 const upright = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 599px)'); // a phone, not a tablet
-const phone = matchMedia('(pointer: coarse)').matches && 'DeviceOrientationEvent' in window;
-const WHEEL = 40; // degrees to lean all the way: it should feel like steering, not like a spirit level. From about 55 beginners cannot keep up
-const tilt = { live: false, now: 0, zero: null, on: false };
-/** How far the screen is turned to the right like a steering wheel, in degrees; works held up, leaned back or lying flat, and turned sideways. */
-function sideways(beta, gamma, turn = 0) {
-  const r = Math.PI / 180, x = Math.cos(beta * r) * Math.sin(gamma * r), y = -Math.sin(beta * r), z = Math.cos(beta * r) * Math.cos(gamma * r), c = Math.cos(turn * r), s = Math.sin(turn * r);
-  return Math.atan2(x * c - y * s, Math.hypot(x * s + y * c, z / 2)) / r; // z counts half, or a phone leaned back could never be turned far enough
-}
-function onTilt(e) {
-  if (e.beta == null || e.gamma == null) return; // no sensor: dragging still works
-  const a = sideways(e.beta, e.gamma, window.orientation ?? screen.orientation?.angle ?? 0);
-  tilt.zero ??= clamp(a, -12, 12); tilt.now = a - tilt.zero; tilt.live = true; // however the phone is held at the start counts as level
-}
-async function askTilt() { // iPhones ask the player first, and only straight after a tap
-  if (!phone || tilt.on) return;
-  try { if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return; addEventListener('deviceorientation', onTilt); tilt.on = true; } catch { /* refused: dragging still works */ }
-}
-
-/* ---------- controls: tilt or drag to lean, tap to drop ---------- */
 const keys = { left: false, right: false }, KEY = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
-let hold = false; const fingers = new Map();
-const unit = () => W / cv.clientWidth;
-addEventListener('keydown', e => { if ($('mixer').open) return; if (e.key === 'Escape' || e.key === 'p') { pause(S.mode === 'play'); return; } if (S.mode !== 'play') return; if (KEY[e.key]) { keys[KEY[e.key]] = true; hold = false; e.preventDefault(); } if ((e.key === ' ' || e.key === 'ArrowDown') && !e.repeat) { drop(); e.preventDefault(); } });
+addEventListener('keydown', e => { if ($('mixer').open) return; if (e.key === 'Escape' || e.key === 'p') { pause(S.mode === 'play'); return; } if (S.mode !== 'play') return; if (KEY[e.key]) { keys[KEY[e.key]] = true; e.preventDefault(); } if ((e.key === ' ' || e.key === 'ArrowDown') && !e.repeat) { drop(); e.preventDefault(); } });
 addEventListener('keyup', e => { if (KEY[e.key]) keys[KEY[e.key]] = false; });
-cv.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse') { drop(); return; }
-  fingers.set(e.pointerId, { x: e.clientX, far: 0, at: e.timeStamp }); cv.setPointerCapture(e.pointerId); hold = !tilt.live;
-});
-addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { hold = true; S.lean = clamp(((e.clientX - cv.getBoundingClientRect().left) * unit() - W / 2) / 150, -1, 1); return; }
-  const f = fingers.get(e.pointerId); if (!f) return;
-  const d = (e.clientX - f.x) * unit(); f.x = e.clientX; f.far += Math.abs(d); if (f.far >= 12) hold = true; if (hold) S.lean = clamp(S.lean + d / 85, -1, 1);
-});
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); hold = fingers.size > 0; if (n === 'pointerup' && f.far < 12 && e.timeStamp - f.at < 300) drop(); });
+cv.addEventListener('pointerdown', drop);
+for (const [id, way] of [['brake', 'left'], ['gas', 'right']]) {
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); $(id).setPointerCapture(e.pointerId); keys[way] = true; }); $(id).addEventListener('contextmenu', e => e.preventDefault());
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(n, () => { keys[way] = false; });
+}
 // Phones hand the photo straight to Zalo, Messenger and the like; elsewhere the link downloads it.
 let canShare = matchMedia('(pointer: coarse)').matches && !!navigator.canShare; if (canShare) $('save').textContent = 'Gửi ảnh cho bạn bè';
 $('save').onclick = async e => {
@@ -811,22 +867,22 @@ $('turn').onclick = async () => { // Android can be turned from here; an iPhone 
   try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); }
   catch { if (document.fullscreenElement) document.exitFullscreen(); $('turn').querySelector('small').textContent = 'Không xoay? Tắt khóa xoay màn hình'; }
 };
-$('play').onclick = $('again').onclick = $('restart').onclick = async () => { unlock(); await askTilt(); begin(); }; $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
+$('play').onclick = $('again').onclick = $('restart').onclick = begin; $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 const soundUI = () => { for (const c in off) $(c).checked = !off[c]; $('sound').setAttribute('data-quiet', String(off.music && off.voice)); };
 for (const c in off) $(c).onchange = e => { off[c] = !e.target.checked; if (out) out[c].gain.value = off[c] ? 0 : 1; store.set('xom.mute', off.music ? '1' : '0'); store.set('xom.voice', off.voice ? '1' : '0'); soundUI(); };
 let riding = false; // the ride waits while the sound panel is open
 $('sound').onclick = () => { unlock(); riding = S.mode === 'play'; if (riding) S.mode = 'paused'; $('mixer').showModal(); };
 $('mixer').onclose = () => { if (riding) pause(false); };
-addEventListener('blur', () => { keys.left = keys.right = hold = false; fingers.clear(); });
+addEventListener('blur', () => { keys.left = keys.right = false; });
 
 function fit() {
   const w = innerWidth, h = innerHeight, lying = W > H; sprites.clear();
   if (w / h < 0.7) { W = 400; H = clamp(W * h / w, 580, 900); } else { H = clamp(h / 0.9, 440, 900); W = Math.min(H * w / h, 1600); }
   ROAD = low() ? 84 : 105; const z = Math.min(w / W, h / H); $('turn').hidden = !upright.matches;
-  $('stage').style.width = W * z + 'px'; $('stage').style.height = H * z + 'px';
+  $('stage').style.width = W * z + 'px'; $('stage').style.height = H * z + 'px'; $('stage').style.setProperty('--z', z + 'px');
   px = z * Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * px); cv.height = Math.round(H * px); edge = (W * z - ($('sound').offsetLeft || W * z - 56) - 46) / z;
-  if (lying !== W > H) { tilt.zero = null; pause(true); } // turned over in the middle of a ride: wait until it is held steady again
+  if (lying !== W > H) pause(true); // turned over in the middle of a ride: wait until it is held steady again
 }
 addEventListener('resize', fit); fit(); soundUI(); reset('title');
 let last = 0;
